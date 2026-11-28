@@ -153,6 +153,12 @@ Phase 2 item 1 (getting the follower off debworker00) is the most important infr
 | 2.1 follower off debworker00 | blocked on §5.1 networking decision |
 | 2.2 region-b re-enable snapshots | after #229 is live (admission prevents the OOM) |
 
+| watchdog: in-cluster CronJob every 3 min (all copies, embed endpoints, showcase key, public hosts), Slack on change | applied in prod 28 Nov (out of band, Helm-adoptable) |
+| prod-watch.yml: `bash -e` exited before the report, so Slack never fired | fixed |
+| Mac Ollama (11434/11437) + runner: detached supervisors + user crontab (@reboot, every 2 min), no GUI login needed | live 28 Nov; restart verified |
+
+**28 Nov incident:** both LAN Ollama instances died at ~11:40Z. Every write to an embedded bucket (e.g. `web_events`) and every `semantic_match` query returned 500 until ~22:20Z, and nothing alerted, because of the prod-watch bug above plus GitHub running the 15-min cron only 4 times that day. Prod still runs 0.1.141, which has neither the gateway embed fallback (env) nor the lexical-only search fallback. Both ship with the next server rollout.
+
 **Found on the way: debworker00 is CPU-saturated.**
 - Load average is ~165 on 12 cores, CPU pressure ~65%, and the kubelet took minutes to start new pods.
 - Besides the leader and follower, several processes 80–100 days old (`sudo`, headless Chrome, Python `MainThread`) each hold ~90% of a core.
