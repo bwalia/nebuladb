@@ -1,4 +1,6 @@
 {{- if .Values.server.podDisruptionBudget.enabled -}}
+{{- $followerOn := and .Values.ha.withinRegion.enabled (gt (int .Values.ha.withinRegion.followers) 0) }}
+{{- $regionBOn := and .Values.ha.crossRegion.enabled .Values.ha.crossRegion.deployPeerLeader }}
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
@@ -9,6 +11,23 @@ metadata:
 spec:
   minAvailable: {{ .Values.server.podDisruptionBudget.minAvailable }}
   selector:
+    {{- if or $followerOn $regionBOn }}
+    # Every serving copy (design 0015): drains evict one at a time.
+    matchLabels:
+      {{- include "nebuladb.selectorLabels" . | nindent 6 }}
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values:
+          - server
+          {{- if $followerOn }}
+          - server-follower
+          {{- end }}
+          {{- if $regionBOn }}
+          - server-region-b
+          {{- end }}
+    {{- else }}
     matchLabels:
       {{- include "nebuladb.server.selectorLabels" . | nindent 6 }}
+    {{- end }}
 {{- end -}}

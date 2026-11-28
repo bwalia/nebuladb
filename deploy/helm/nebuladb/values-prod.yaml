@@ -51,13 +51,27 @@ server:
   # Oct 15: 64Gi -> 96Gi in place to finish the full 5.17M active register
   # (~53Gi settled + ~30Gi snapshot peak projected). debworker00 has
   # ~125Gi allocatable.
+  #
+  # Nov 28 (design 0015): request 8Gi -> 44Gi. The leader settles at
+  # ~42Gi; with an 8Gi request it was the kubelet's first eviction choice
+  # under node memory pressure (eviction ranks by usage above request),
+  # and the scheduler packed the node as if it were small. Requests now
+  # track the settled working set; the limit keeps the snapshot-peak
+  # headroom. The memory autoscaler CronJob (memoryAutoscaler below)
+  # grows/shrinks these in place, without restarts, between deploys.
   resources:
     limits:
       cpu: "4"
       memory: "96Gi"
     requests:
       cpu: "500m"
-      memory: "8Gi"
+      memory: "44Gi"
+
+  # Every serving copy counts toward one budget: a node drain may evict
+  # one of leader / follower / region-b at a time, never two.
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 2
 
   # Embeddings: LAN Ollama nomic-embed-text @ 768 through the outbound
   # Service below (both Ollama instances on 192.168.1.177). It is ~3x the
@@ -75,6 +89,12 @@ server:
     NEBULA_LLM_OLLAMA_URL: "https://ollama.workstation.co.uk"
     NEBULA_LLM_MODEL: "llama3.2:3b-dash"
     NEBULA_LLM_READ_TIMEOUT_SECS: "90"
+    # Design 0015: when both LAN Ollama instances are down, embed through
+    # the public gateway (same nomic-embed-text @ 768 that int uses) with
+    # the NEBULA_LLM_OLLAMA_TOKEN x-api-key. Only reached after every LAN
+    # endpoint has failed the request.
+    NEBULA_EMBED_FALLBACK_BASE_URL: "https://ollama.workstation.co.uk/v1"
+    NEBULA_EMBED_FALLBACK_AUTH: "x-api-key"
 
   # The Oct 2026 cutover set these with `kubectl set env` on all three
   # server Deployments; explicit env beats the ConfigMap, so Helm must
@@ -142,6 +162,9 @@ apiIngress:
   enabled: true
   className: traefik
   host: api.nebuladb.net
+  # Reads fail over leader -> follower -> region-b (design 0015).
+  readFailover:
+    enabled: true
 
 showcase:
   enabled: true
@@ -311,13 +334,14 @@ ha:
       size: 50Gi
     # Mirror needs a large working set; 64Gi leaves ~headroom beside the
     # leader's 96Gi limit on the same ~128Gi node.
+    # Nov 28: request 8Gi -> 46Gi (settled ~43.5Gi), as for the leader.
     resources:
       limits:
         cpu: "4"
         memory: "64Gi"
       requests:
         cpu: "500m"
-        memory: "8Gi"
+        memory: "46Gi"
   crossRegion:
     enabled: true
     region: us-east-1
@@ -341,13 +365,25 @@ ha:
     # debian004, whose CPU *requests* sit at ~98% of 8 cores from other
     # tenants. 500m left the pod Pending (6 Nov 2026) and XDCR showed
     # "transport: transport error"; idle WAL tailing uses far less.
+    # Nov 28: memory request 8Gi -> 32Gi (settled ~31Gi).
     resources:
       limits:
         cpu: "4"
         memory: "56Gi"
       requests:
         cpu: "100m"
-        memory: "8Gi"
+        memory: "32Gi"
+
+# In-place memory grow/shrink (design 0015). Ceilings respect each node:
+# debworker00 ~125Gi allocatable (leader + follower), debian004 ~62Gi
+# (region-b). Starts in dry-run: flip after a day of sane logs.
+memoryAutoscaler:
+  enabled: true
+  dryRun: true
+  ceilings:
+    server: 112Gi
+    server-follower: 96Gi
+    server-region-b: 58Gi
 
 ollamaLan:
   enabled: true
