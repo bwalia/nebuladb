@@ -94,7 +94,7 @@ while read -r p; do
   base_lim=$(bytes "$(jq -r '.limits.memory // "0"' <<<"$base")")
 
   metrics=$(curl -fsS -m 5 "http://$ip:8080/metrics" 2>/dev/null) || { log "$name: /metrics unreachable (recovering?), skipping"; continue; }
-  used=$(awk '/^nebula_memory_resident_bytes /{printf "%d", $2}' <<<"$metrics")
+  used=$(awk '/^nebula_memory_resident_bytes /{printf "%.0f", $2}' <<<"$metrics")
   [ -n "$used" ] || { log "$name: no nebula_memory_resident_bytes, skipping"; continue; }
   want=$(curl -fsS -m 5 "http://$ip:8080/healthz/memory" 2>/dev/null | jq -r '.wants_limit_bytes // 0' 2>/dev/null || echo 0)
   want=${want%.*}; want=${want:-0}

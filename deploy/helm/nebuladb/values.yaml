@@ -437,6 +437,20 @@ apiIngress:
     maxRequestBodyBytes: 8388608
 
 # ---------------------------------------------------------------------------
+# Watchdog (design 0015): in-cluster health probes + Slack alerts on change.
+# files/watchdog.sh has the checks. Slack webhook from secret
+# <fullname>-showcase-alerts (key SLACK_WEBHOOK_URL) unless slackSecret set.
+# ---------------------------------------------------------------------------
+watchdog:
+  enabled: false
+  schedule: "*/3 * * * *"
+  image: alpine/k8s:1.31.4
+  remindSeconds: 3600
+  slackSecret: ""
+  # Extra URLs that must answer 200 (public hosts).
+  publicUrls: []
+
+# ---------------------------------------------------------------------------
 # Memory autoscaler (design 0015 Phase 3): a CronJob that grows server pods'
 # memory request/limit IN PLACE (no restart) when they need more and returns
 # them to the chart values after `calmSeconds` below `shrinkAtPercent`.

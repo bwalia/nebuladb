@@ -1,0 +1,127 @@
+{{- if .Values.watchdog.enabled }}
+{{- $name := printf "%s-watchdog" (include "nebuladb.fullname" .) }}
+{{- $w := .Values.watchdog }}
+{{- $embed := list }}
+{{- if .Values.ollamaLan.enabled }}
+{{- range $i, $ep := .Values.ollamaLan.endpoints }}
+{{- $embed = append $embed (printf "http://%s-ollama-lan-%d:%v/v1" (include "nebuladb.fullname" $) $i $.Values.ollamaLan.port) }}
+{{- end }}
+{{- end }}
+{{- $public := $w.publicUrls | default list }}
+# In-cluster watchdog (design 0015): probes every copy, the embedding
+# endpoints, the showcase key and the public hosts every few minutes and
+# alerts Slack on change. Logic: files/watchdog.sh. Namespaced RBAC:
+# list Deployments, read/write its own state ConfigMap.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "nebuladb.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "nebuladb.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [{{ $name }}-state]
+    verbs: [get, update]
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "nebuladb.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "nebuladb.labels" . | nindent 4 }}
+data:
+  watchdog.sh: |
+    {{- .Files.Get "files/watchdog.sh" | nindent 4 }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "nebuladb.labels" . | nindent 4 }}
+    app.kubernetes.io/component: watchdog
+spec:
+  schedule: {{ $w.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 180
+      template:
+        metadata:
+          labels:
+            {{- include "nebuladb.selectorLabels" . | nindent 12 }}
+            app.kubernetes.io/component: watchdog
+        spec:
+          serviceAccountName: {{ $name }}
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+          containers:
+            - name: watchdog
+              image: {{ $w.image | quote }}
+              command: [bash, /scripts/watchdog.sh]
+              env:
+                - { name: NS, value: {{ .Release.Namespace | quote }} }
+                - { name: RELEASE, value: {{ .Release.Name | quote }} }
+                - { name: STATE_CM, value: "{{ $name }}-state" }
+                - { name: REMIND_SECS, value: {{ $w.remindSeconds | quote }} }
+                - { name: EMBED_URLS, value: {{ join " " $embed | quote }} }
+                - { name: EMBED_MODEL, value: {{ .Values.server.env.NEBULA_OPENAI_MODEL | default "nomic-embed-text" | quote }} }
+                - { name: PUBLIC_URLS, value: {{ join " " $public | quote }} }
+                - { name: ALERT_LABEL, value: "NebulaDB {{ .Release.Namespace }}" }
+                - name: NEBULA_API_KEYS
+                  valueFrom:
+                    secretKeyRef: { name: {{ include "nebuladb.fullname" . }}-secrets, key: NEBULA_API_KEYS, optional: true }
+                - name: SLACK_WEBHOOK_URL
+                  valueFrom:
+                    secretKeyRef: { name: {{ $w.slackSecret | default (printf "%s-showcase-alerts" (include "nebuladb.fullname" .)) }}, key: SLACK_WEBHOOK_URL, optional: true }
+              resources:
+                requests: { cpu: 10m, memory: 32Mi }
+                limits: { cpu: 200m, memory: 128Mi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
+              volumeMounts:
+                - { name: scripts, mountPath: /scripts }
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - name: tmp
+              emptyDir: { sizeLimit: 16Mi }
+            - name: scripts
+              configMap:
+                name: {{ $name }}
+{{- end }}

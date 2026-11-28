@@ -374,6 +374,12 @@ ha:
         cpu: "100m"
         memory: "32Gi"
 
+watchdog:
+  enabled: true
+  publicUrls:
+    - https://showcase.nebuladb.net/livez
+    - https://api.nebuladb.net/healthz
+
 # In-place memory grow/shrink (design 0015). Ceilings respect each node:
 # debworker00 ~125Gi allocatable (leader + follower), debian004 ~62Gi
 # (region-b). Starts in dry-run: flip after a day of sane logs.
