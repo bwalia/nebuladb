@@ -42,11 +42,18 @@ const MIB: u64 = 1024 * 1024;
 /// One reading of the cgroup's memory accounting.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct MemoryReading {
-    /// `memory.current` (v2) / `memory.usage_in_bytes` (v1).
+    /// Working set: `memory.current - inactive_file` (v2) or
+    /// `usage_in_bytes - total_inactive_file` (v1), floored at 0, the
+    /// same figure the kubelet evicts on. Every decision here (headroom,
+    /// admission, `wants_limit_bytes`, peak sampling) uses this, so page
+    /// cache from writing a snapshot or the WAL never reads as need.
     pub current: Option<u64>,
     /// `memory.max` (v2) / `memory.limit_in_bytes` (v1). `None` when
     /// unlimited (`max`) or when there is no cgroup.
     pub limit: Option<u64>,
+    /// Raw `memory.current` including page cache. Reported for
+    /// debugging only; never used to decide anything.
+    pub cgroup_current: Option<u64>,
 }
 
 impl MemoryReading {
@@ -71,8 +78,12 @@ pub struct CgroupMemorySampler;
 
 impl MemorySampler for CgroupMemorySampler {
     fn sample(&self) -> MemoryReading {
-        let (current, limit) = crate::probe::read_cgroup_memory();
-        MemoryReading { current, limit }
+        let m = crate::probe::read_cgroup_memory_detail();
+        MemoryReading {
+            current: m.working_set,
+            limit: m.limit,
+            cgroup_current: m.raw_current,
+        }
     }
 }
 
@@ -293,7 +304,10 @@ pub fn wants_limit(
 /// `GET /healthz/memory` body.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct MemoryStatus {
+    /// Working set (`memory.current - inactive_file`).
     pub current_bytes: Option<u64>,
+    /// Raw cgroup `memory.current`, page cache included (debugging only).
+    pub cgroup_current_bytes: Option<u64>,
     pub limit_bytes: Option<u64>,
     pub headroom_bytes: Option<u64>,
     /// Memory pressure level ("ok" | "high" | "critical"); null when
@@ -523,6 +537,7 @@ impl MemoryBudget {
         );
         MemoryStatus {
             current_bytes: reading.current,
+            cgroup_current_bytes: reading.cgroup_current,
             limit_bytes: reading.limit,
             headroom_bytes: reading.headroom(),
             pressure,
@@ -588,7 +603,11 @@ mod tests {
     const GIB: u64 = 1024 * 1024 * 1024;
 
     fn r(current: Option<u64>, limit: Option<u64>) -> MemoryReading {
-        MemoryReading { current, limit }
+        MemoryReading {
+            current,
+            limit,
+            cgroup_current: current,
+        }
     }
 
     /// Sampler whose reading the test sets.
@@ -817,6 +836,31 @@ mod tests {
             b.estimate(b.reading()).unwrap().source,
             EstimateSource::Seed
         );
+    }
+
+    #[test]
+    fn decisions_use_working_set_not_page_cache() {
+        // 42 GiB working set, but page cache pushes raw usage to 90 of 96.
+        let reading = MemoryReading {
+            current: Some(42 * GIB),
+            limit: Some(96 * GIB),
+            cgroup_current: Some(90 * GIB),
+        };
+        let s = Scripted::new(None, None);
+        *s.0.lock() = reading;
+        let b = Arc::new(MemoryBudget::new(BudgetConfig::default(), s));
+        // Seed 0.6 x 42 = 25.2 GiB, x 1.2 = 30.24 < 54 GiB headroom.
+        assert!(b.check_periodic().admitted());
+        let st = b.status(
+            reading,
+            Some(PressureLevel::Ok),
+            OperatingMode::Normal,
+            0.78,
+        );
+        assert_eq!(st.current_bytes, Some(42 * GIB));
+        assert_eq!(st.cgroup_current_bytes, Some(90 * GIB));
+        assert_eq!(st.headroom_bytes, Some(54 * GIB));
+        assert_eq!(st.wants_limit_bytes, None);
     }
 
     #[test]

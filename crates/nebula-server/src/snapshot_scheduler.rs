@@ -557,6 +557,7 @@ mod tests {
             nebula_resource::MemoryReading {
                 current: Some(current),
                 limit: Some(limit),
+                cgroup_current: Some(current),
             },
         )))
     }
@@ -637,6 +638,7 @@ mod tests {
         *sampler.0.lock() = nebula_resource::MemoryReading {
             current: Some(50 * GIB),
             limit: Some(100 * GIB),
+            cgroup_current: Some(50 * GIB),
         };
         tokio::time::sleep(Duration::from_millis(300)).await;
         handle.abort();

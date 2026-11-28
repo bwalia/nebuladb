@@ -635,25 +635,37 @@ fn render_backup_job_metrics(body: &mut String, s: &AppState) {
 /// files (no lock, no disk-walk), so they stay on the hot scrape path.
 /// cgroup v2 first, then v1; silently emit nothing if neither is present
 /// (e.g. running outside a container in tests).
+///
+/// `nebula_memory_resident_bytes` is the kubelet working set
+/// (`memory.current - inactive_file`), not raw `memory.current`: writing
+/// a ~21 GB snapshot plus the WAL fills reclaimable page cache, and the
+/// raw figure then drifts toward the limit while anon memory is half of
+/// it. The memory autoscaler reads this gauge, so it must not grow pods
+/// for page cache. The raw value stays available as
+/// `nebula_memory_cgroup_current_bytes`.
 fn render_memory_metrics(body: &mut String) {
+    render_cgroup_memory(body, nebula_resource::probe::read_cgroup_memory_detail());
+}
+
+fn render_cgroup_memory(body: &mut String, m: nebula_resource::probe::CgroupMemory) {
     use std::fmt::Write as _;
-    let read_u64 =
-        |p: &str| -> Option<u64> { std::fs::read_to_string(p).ok()?.trim().parse::<u64>().ok() };
-    // current usage
-    let current = read_u64("/sys/fs/cgroup/memory.current")
-        .or_else(|| read_u64("/sys/fs/cgroup/memory/memory.usage_in_bytes"));
-    // hard limit ("max" can be the literal "max" => unlimited => skip)
-    let limit = read_u64("/sys/fs/cgroup/memory.max")
-        .or_else(|| read_u64("/sys/fs/cgroup/memory/memory.limit_in_bytes"));
-    if let Some(c) = current {
+    if let Some(c) = m.working_set {
         let _ = writeln!(
             body,
-            "# HELP nebula_memory_resident_bytes Process cgroup memory usage in bytes"
+            "# HELP nebula_memory_resident_bytes cgroup memory working set in bytes (memory.current minus inactive_file, as the kubelet computes it); excludes reclaimable page cache"
         );
         let _ = writeln!(body, "# TYPE nebula_memory_resident_bytes gauge");
         let _ = writeln!(body, "nebula_memory_resident_bytes {c}");
     }
-    if let Some(l) = limit {
+    if let Some(raw) = m.raw_current {
+        let _ = writeln!(
+            body,
+            "# HELP nebula_memory_cgroup_current_bytes Raw cgroup memory.current in bytes, including reclaimable page cache (debugging; use nebula_memory_resident_bytes for decisions)"
+        );
+        let _ = writeln!(body, "# TYPE nebula_memory_cgroup_current_bytes gauge");
+        let _ = writeln!(body, "nebula_memory_cgroup_current_bytes {raw}");
+    }
+    if let Some(l) = m.limit {
         let _ = writeln!(
             body,
             "# HELP nebula_memory_limit_bytes cgroup memory hard limit in bytes"
@@ -3226,4 +3238,44 @@ async fn admin_stats(State(s): State<AppState>) -> Json<StatsResponse> {
         embed_cache_inserts: inserts,
         total_docs_live: s.index.len(),
     })
+}
+
+#[cfg(test)]
+mod memory_metrics_tests {
+    use super::render_cgroup_memory;
+    use nebula_resource::probe::read_cgroup_memory_at;
+
+    const GIB: u64 = 1024 * 1024 * 1024;
+
+    #[test]
+    fn resident_bytes_is_working_set_and_raw_is_separate() {
+        // Fake cgroup v2 tree: 90 GiB raw, of which 47 GiB is inactive
+        // page cache from a snapshot + WAL write.
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::write(root.join("memory.current"), format!("{}\n", 90 * GIB)).unwrap();
+        std::fs::write(root.join("memory.max"), format!("{}\n", 96 * GIB)).unwrap();
+        std::fs::write(
+            root.join("memory.stat"),
+            format!("anon {}\ninactive_file {}\n", 42 * GIB, 47 * GIB),
+        )
+        .unwrap();
+        let mut body = String::new();
+        render_cgroup_memory(&mut body, read_cgroup_memory_at(root));
+        assert!(body.contains(&format!("nebula_memory_resident_bytes {}\n", 43 * GIB)));
+        assert!(body.contains(&format!(
+            "nebula_memory_cgroup_current_bytes {}\n",
+            90 * GIB
+        )));
+        assert!(body.contains(&format!("nebula_memory_limit_bytes {}\n", 96 * GIB)));
+        assert!(body.contains("excludes reclaimable page cache"));
+    }
+
+    #[test]
+    fn no_cgroup_emits_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut body = String::new();
+        render_cgroup_memory(&mut body, read_cgroup_memory_at(dir.path()));
+        assert!(body.is_empty(), "{body}");
+    }
 }

@@ -86,20 +86,88 @@ impl Prober {
     }
 }
 
-/// cgroup v2 first, v1 fallback — the same sources the `/metrics`
-/// memory gauges read. A v2 `memory.max` of the literal `max` means
-/// unlimited and yields `None`.
+/// One read of the cgroup's memory accounting.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct CgroupMemory {
+    /// Raw `memory.current` (v2) / `memory.usage_in_bytes` (v1). It
+    /// includes reclaimable page cache, so writing a large snapshot or
+    /// WAL pushes it toward the limit without any real memory pressure.
+    pub raw_current: Option<u64>,
+    /// The kubelet's working set: `raw_current - inactive_file` (v2) or
+    /// `usage_in_bytes - total_inactive_file` (v1), floored at 0. This
+    /// is what the OOM killer and kubelet eviction act on, and the value
+    /// every pressure / admission decision uses. Equals `raw_current`
+    /// when `memory.stat` can't be read.
+    pub working_set: Option<u64>,
+    /// Hard limit; `None` when unlimited (`max`) or no cgroup.
+    pub limit: Option<u64>,
+}
+
+/// Default cgroup mount point.
+pub const CGROUP_ROOT: &str = "/sys/fs/cgroup";
+
+/// Read `/sys/fs/cgroup` (v2 first, v1 fallback).
+pub fn read_cgroup_memory_detail() -> CgroupMemory {
+    read_cgroup_memory_at(Path::new(CGROUP_ROOT))
+}
+
+/// Value of `key` in a `memory.stat`-style file (`<key> <value>` lines).
+fn stat_value(stat: &str, key: &str) -> Option<u64> {
+    stat.lines().find_map(|l| {
+        let (k, v) = l.split_once(' ')?;
+        (k == key).then(|| v.trim().parse::<u64>().ok()).flatten()
+    })
+}
+
+/// Read cgroup memory under `root` (a cgroup v2 dir, or a v1 hierarchy
+/// root containing `memory/`). Split out so tests can point it at a
+/// fake tree.
+pub fn read_cgroup_memory_at(root: &Path) -> CgroupMemory {
+    let read = |rel: &str| std::fs::read_to_string(root.join(rel)).ok();
+    let read_u64 = |rel: &str| read(rel)?.trim().parse::<u64>().ok();
+    let working = |raw: u64, stat: Option<String>, key: &str| -> u64 {
+        match stat.as_deref().and_then(|s| stat_value(s, key)) {
+            Some(inactive) => raw.saturating_sub(inactive),
+            None => raw,
+        }
+    };
+    // cgroup v1 reports "no limit" as a page-rounded i64::MAX; treat
+    // anything absurdly large as unlimited.
+    let sane = |l: &u64| *l < (1u64 << 60);
+    if let Some(raw) = read_u64("memory.current") {
+        return CgroupMemory {
+            raw_current: Some(raw),
+            working_set: Some(working(raw, read("memory.stat"), "inactive_file")),
+            // A v2 `memory.max` of the literal `max` fails to parse: unlimited.
+            limit: read_u64("memory.max").filter(sane),
+        };
+    }
+    if let Some(raw) = read_u64("memory/memory.usage_in_bytes") {
+        return CgroupMemory {
+            raw_current: Some(raw),
+            working_set: Some(working(
+                raw,
+                read("memory/memory.stat"),
+                "total_inactive_file",
+            )),
+            limit: read_u64("memory/memory.limit_in_bytes").filter(sane),
+        };
+    }
+    CgroupMemory {
+        raw_current: None,
+        working_set: None,
+        limit: read_u64("memory.max")
+            .or_else(|| read_u64("memory/memory.limit_in_bytes"))
+            .filter(sane),
+    }
+}
+
+/// (working set, limit). The working set, not raw `memory.current`,
+/// drives pressure levels: page cache from snapshot/WAL writes is
+/// reclaimable and must not read as memory pressure.
 pub(crate) fn read_cgroup_memory() -> (Option<u64>, Option<u64>) {
-    let read_u64 =
-        |p: &str| -> Option<u64> { std::fs::read_to_string(p).ok()?.trim().parse::<u64>().ok() };
-    let current = read_u64("/sys/fs/cgroup/memory.current")
-        .or_else(|| read_u64("/sys/fs/cgroup/memory/memory.usage_in_bytes"));
-    let limit = read_u64("/sys/fs/cgroup/memory.max")
-        .or_else(|| read_u64("/sys/fs/cgroup/memory/memory.limit_in_bytes"))
-        // cgroup v1 reports "no limit" as a page-rounded i64::MAX;
-        // treat anything absurdly large as unlimited.
-        .filter(|&l| l < (1u64 << 60));
-    (current, limit)
+    let m = read_cgroup_memory_detail();
+    (m.working_set, m.limit)
 }
 
 /// Free/total bytes on the filesystem holding `dir`, via statvfs.
@@ -179,6 +247,94 @@ mod tests {
         std::hint::black_box(x);
         let ratio = p.sample().cpu_ratio.expect("second sample has a window");
         assert!((0.0..=1.0).contains(&ratio), "ratio out of range: {ratio}");
+    }
+
+    const GIB: u64 = 1024 * 1024 * 1024;
+
+    fn write(root: &Path, rel: &str, body: &str) {
+        let p = root.join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, body).unwrap();
+    }
+
+    #[test]
+    fn v2_working_set_excludes_inactive_file() {
+        // Prod shape: 42 GiB anon, but a 21 GiB snapshot + WAL filled
+        // page cache so raw memory.current reads 90 of 96 GiB.
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write(root, "memory.current", &format!("{}\n", 90 * GIB));
+        write(root, "memory.max", &format!("{}\n", 96 * GIB));
+        write(
+            root,
+            "memory.stat",
+            &format!(
+                "anon {}\nfile {}\nactive_file {}\ninactive_file {}\n",
+                42 * GIB,
+                48 * GIB,
+                GIB,
+                47 * GIB
+            ),
+        );
+        let m = read_cgroup_memory_at(root);
+        assert_eq!(m.raw_current, Some(90 * GIB));
+        assert_eq!(m.working_set, Some(43 * GIB));
+        assert_eq!(m.limit, Some(96 * GIB));
+    }
+
+    #[test]
+    fn v2_unlimited_and_missing_stat() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write(root, "memory.current", "1000\n");
+        write(root, "memory.max", "max\n");
+        let m = read_cgroup_memory_at(root);
+        // No memory.stat: fall back to raw usage rather than no signal.
+        assert_eq!(m.working_set, Some(1000));
+        assert_eq!(m.limit, None);
+    }
+
+    #[test]
+    fn working_set_floors_at_zero() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write(root, "memory.current", "1000\n");
+        write(root, "memory.stat", "inactive_file 5000\n");
+        assert_eq!(read_cgroup_memory_at(root).working_set, Some(0));
+    }
+
+    #[test]
+    fn v1_uses_total_inactive_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write(
+            root,
+            "memory/memory.usage_in_bytes",
+            &format!("{}\n", 80 * GIB),
+        );
+        write(
+            root,
+            "memory/memory.limit_in_bytes",
+            "9223372036854771712\n",
+        );
+        write(
+            root,
+            "memory/memory.stat",
+            &format!("inactive_file {}\ntotal_inactive_file {}\n", GIB, 30 * GIB),
+        );
+        let m = read_cgroup_memory_at(root);
+        assert_eq!(m.raw_current, Some(80 * GIB));
+        assert_eq!(m.working_set, Some(50 * GIB), "total_, not the local key");
+        assert_eq!(m.limit, None, "v1 no-limit sentinel is unlimited");
+    }
+
+    #[test]
+    fn stat_key_match_is_exact() {
+        // `inactive_file` must not match `total_inactive_file` or vice versa.
+        let s = "total_inactive_file 9\ninactive_file 4\n";
+        assert_eq!(stat_value(s, "inactive_file"), Some(4));
+        assert_eq!(stat_value(s, "total_inactive_file"), Some(9));
+        assert_eq!(stat_value(s, "active_file"), None);
     }
 
     #[test]

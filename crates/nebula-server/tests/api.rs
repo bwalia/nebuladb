@@ -2952,7 +2952,11 @@ impl MemorySampler for FixedMemory {
 fn budget_with(current: Option<u64>, limit: Option<u64>) -> Arc<MemoryBudget> {
     Arc::new(MemoryBudget::new(
         BudgetConfig::default(),
-        Arc::new(FixedMemory(MemoryReading { current, limit })),
+        Arc::new(FixedMemory(MemoryReading {
+            current,
+            limit,
+            cgroup_current: current,
+        })),
     ))
 }
 
@@ -2972,6 +2976,7 @@ async fn healthz_memory_shape_when_healthy() {
     let keys: std::collections::BTreeSet<_> = v.as_object().unwrap().keys().cloned().collect();
     let want: std::collections::BTreeSet<String> = [
         "current_bytes",
+        "cgroup_current_bytes",
         "limit_bytes",
         "headroom_bytes",
         "pressure",
@@ -3028,6 +3033,32 @@ async fn healthz_memory_reports_wants_for_deferred_snapshot() {
     );
     assert!(body.contains("nebula_snapshot_deferred_total 1"));
     assert!(body.contains("nebula_snapshot_deferred 1"));
+}
+
+/// Page cache from a snapshot/WAL write inflates raw `memory.current`
+/// toward the limit; decisions use the working set, so nothing is
+/// deferred or requested, and the raw value is only reported.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn healthz_memory_uses_working_set_not_page_cache() {
+    let budget = Arc::new(MemoryBudget::new(
+        BudgetConfig::default(),
+        Arc::new(FixedMemory(MemoryReading {
+            current: Some(42 * GIB),
+            limit: Some(96 * GIB),
+            cgroup_current: Some(94 * GIB),
+        })),
+    ));
+    assert!(
+        budget.check_periodic().admitted(),
+        "no deferral for page cache"
+    );
+    let state = app_state(&[]).with_memory_budget(budget);
+    let v = get_json(build_router(state), "/healthz/memory").await;
+    assert_eq!(v["current_bytes"], 42 * GIB);
+    assert_eq!(v["cgroup_current_bytes"], 94 * GIB);
+    assert_eq!(v["headroom_bytes"], 54 * GIB);
+    assert_eq!(v["deferred_snapshot"], false);
+    assert!(v["wants_limit_bytes"].is_null());
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
