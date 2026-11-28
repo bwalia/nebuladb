@@ -88,9 +88,16 @@ limit_req_zone $px_client zone=px:10m rate=10r/s;
 # primary; 10/10 failed over to the backup on a primary 503; 10/10 on a
 # refused connection. (This replaced leader `weight=100` + follower weight
 # 1, which sent ~1% of normal traffic to the follower.)
+#
+# Region-b (design 0015) is a second backup: a read the leader AND the
+# follower both fail (e.g. debworker00 down, or both recovering) is tried
+# on the other region's copy before the clean 503. nginx tries backups in
+# order, so normal failover still lands on the follower first. Without
+# region-b, NEBULA_REGION_B_HOST is the leader and the line is a no-op.
 upstream nebula_read_pool {
     server ${NEBULA_LEADER_HOST}:8080 max_fails=0;
     server ${NEBULA_FOLLOWER_HOST}:8080 max_fails=0 backup;
+    server ${NEBULA_REGION_B_HOST}:8080 max_fails=0 backup;
     keepalive 16;
 }
 
@@ -409,8 +416,12 @@ server {
     # These can legitimately exceed the short admin-poll budget on a
     # multi-million-doc corpus; keep connect short for failover but allow
     # a longer read so nginx does not 504 a healthy slow query.
+    #
+    # All of these are reads even though they POST, so they use the read
+    # pool (leader, then follower, then region-b) rather than the write
+    # pool, which has no region-b.
     location ~ ^/api/v1/(ai/search|query|query/explain|vector/search|rag/answer)$ {
-        proxy_pass $api_upstream;
+        proxy_pass http://nebula_read_pool;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -421,7 +432,7 @@ server {
         proxy_send_timeout 60s;
         proxy_read_timeout 120s;
         proxy_next_upstream error timeout http_502 http_503 http_504 non_idempotent;
-        proxy_next_upstream_tries 2;
+        proxy_next_upstream_tries 3;
         proxy_next_upstream_timeout 30s;
     }
 
@@ -570,7 +581,7 @@ server {
         # other writes. Connection refused / 503 recovering still fails
         # over so a promoted standby can take writes (design 0009 §7).
         proxy_next_upstream error http_502 http_503 http_504 non_idempotent;
-        proxy_next_upstream_tries 2;
+        proxy_next_upstream_tries 3;
         proxy_next_upstream_timeout 20s;
     }
     # MCP (Streamable HTTP) → nebula-mcp, which forwards each tool call to
@@ -612,7 +623,7 @@ server {
         # cause a "no live upstreams" 502), so /healthz reports healthy as
         # long as EITHER node is ready.
         proxy_next_upstream error timeout http_502 http_503 http_504;
-        proxy_next_upstream_tries 2;
+        proxy_next_upstream_tries 3;
     }
     location /metrics {
         proxy_pass ${NEBULA_SERVER};

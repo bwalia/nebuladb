@@ -181,6 +181,9 @@ server:
   # disabled (single-replica — no DB to distribute yet).
   podDisruptionBudget:
     enabled: false
+    # With a follower and/or region-b the budget spans every serving copy
+    # (leader + follower + region-b), so a drain can evict one copy at a
+    # time but never all of them. Without HA it covers the leader alone.
     minAvailable: 1
 
   # Persistence: when enabled, the chart provisions a PVC mounted at
@@ -423,6 +426,36 @@ apiIngress:
   className: ""
   annotations: {}
   host: ""
+  # Read failover (design 0015): with a follower and/or region-b, render a
+  # Traefik IngressRoute that replays failed (502-504) READS on the
+  # follower, then region-b. Writes stay leader-only. Needs Traefik >= 3.6
+  # (TraefikService failover `errors`). false keeps the plain Ingress.
+  readFailover:
+    enabled: false
+    entryPoints: [web, websecure]
+    # Largest request body Traefik buffers so a POST search can be replayed.
+    maxRequestBodyBytes: 8388608
+
+# ---------------------------------------------------------------------------
+# Memory autoscaler (design 0015 Phase 3): a CronJob that grows server pods'
+# memory request/limit IN PLACE (no restart) when they need more and returns
+# them to the chart values after `calmSeconds` below `shrinkAtPercent`.
+# files/memory-autoscale.sh has the rules. Needs Kubernetes >= 1.35
+# (in-place pod resize). A component without a ceiling never grows its
+# limit (requests still track usage).
+# ---------------------------------------------------------------------------
+memoryAutoscaler:
+  enabled: false
+  schedule: "*/5 * * * *"
+  # bash + curl + jq; the script talks to the API server directly.
+  image: alpine/k8s:1.31.4
+  growAtPercent: 85
+  growStepPercent: 125
+  shrinkAtPercent: 50
+  calmSeconds: 3600
+  dryRun: false
+  # Max limit per component (server, server-follower, server-region-b).
+  ceilings: {}
 
 # ---------------------------------------------------------------------------
 # Redis (bundled Bitnami subchart)

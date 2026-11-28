@@ -1,11 +1,99 @@
 {{- if .Values.apiIngress.enabled -}}
 {{- $fullName := include "nebuladb.fullname" . -}}
+{{- $leader := include "nebuladb.server.fullname" . -}}
 {{- /* Refuse to publish an open server. lookup is empty under
        `helm template`, so the guard only bites against a live cluster. */ -}}
 {{- $secret := lookup "v1" "Secret" .Release.Namespace (printf "%s-secrets" $fullName) -}}
 {{- if and $secret (not (index ($secret.data | default dict) "NEBULA_API_KEYS")) -}}
 {{- fail (printf "apiIngress.enabled needs NEBULA_API_KEYS in secret %s-secrets; without it the server runs with auth off" $fullName) -}}
 {{- end }}
+{{- $rf := .Values.apiIngress.readFailover | default dict }}
+{{- $followerOn := and .Values.ha.withinRegion.enabled (gt (int .Values.ha.withinRegion.followers) 0) }}
+{{- $regionBOn := and .Values.ha.crossRegion.enabled .Values.ha.crossRegion.deployPeerLeader }}
+{{- if and $rf.enabled (or $followerOn $regionBOn) }}
+# Public API host (e.g. api.nebuladb.net) with READ failover (design
+# 0015 Phase 1). The server's own bearer check (NEBULA_API_KEYS / JWT)
+# is the gate; there is no sign-in in front of it.
+#
+#   reads  (GET/HEAD /api/v1/*, POST to search/SQL paths)
+#          → leader; on 502-504 (e.g. the boot listener's 503 during
+#            ~25 min snapshot recovery, or a dead pod) the SAME request
+#            is replayed on the follower, then on region-b.
+#   writes (everything else) → leader only. A follower 409s writes and
+#          region-b is another region's leader, so writes are never
+#          failed over here; during leader recovery they get the
+#          server's 503 + Retry-After.
+#
+# Traefik buffers request bodies up to errors.maxRequestBodyBytes so a
+# POST search can be replayed. Only /api/v1 and the bare /healthz are
+# routed; /metrics and /healthz/* stay cluster-internal.
+{{- $chain := list $leader }}
+{{- if $followerOn }}{{- $chain = append $chain (include "nebuladb.follower.fullname" .) }}{{- end }}
+{{- if $regionBOn }}{{- $chain = append $chain (include "nebuladb.regionB.fullname" .) }}{{- end }}
+{{- $n := len $chain }}
+{{- range $i, $svc := $chain }}
+{{- if lt $i (sub $n 1) }}
+---
+apiVersion: traefik.io/v1alpha1
+kind: TraefikService
+metadata:
+  name: {{ $fullName }}-api-read-{{ $i }}
+  labels:
+    {{- include "nebuladb.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  failover:
+    errors:
+      status: ["502-504"]
+      maxRequestBodyBytes: {{ $rf.maxRequestBodyBytes | default 8388608 | int64 }}
+    service:
+      name: {{ $svc }}
+      port: rest
+    fallback:
+      {{- if eq (add $i 2) $n }}
+      name: {{ index $chain (add $i 1) }}
+      port: rest
+      {{- else }}
+      name: {{ $fullName }}-api-read-{{ add $i 1 }}
+      kind: TraefikService
+      {{- end }}
+{{- end }}
+{{- end }}
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: {{ $fullName }}-api
+  labels:
+    {{- include "nebuladb.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  entryPoints: {{- toYaml ($rf.entryPoints | default (list "web" "websecure")) | nindent 4 }}
+  routes:
+    - kind: Rule
+      priority: 100
+      match: >-
+        Host(`{{ required "apiIngress.host is required" .Values.apiIngress.host }}`)
+        && PathPrefix(`/api/v1`)
+        && (Method(`GET`) || Method(`HEAD`)
+            || (Method(`POST`) && (
+                 Path(`/api/v1/query`) || Path(`/api/v1/query/explain`)
+                 || Path(`/api/v1/ai/search`) || Path(`/api/v1/vector/search`)
+                 || Path(`/api/v1/companies-house/search`)
+                 || Path(`/api/v1/shop/products/search`)
+                 || PathRegexp(`^/api/v1/.*/docs/search$`))))
+      services:
+        - name: {{ $fullName }}-api-read-0
+          kind: TraefikService
+    - kind: Rule
+      priority: 90
+      match: >-
+        Host(`{{ .Values.apiIngress.host }}`)
+        && (PathPrefix(`/api/v1`) || Path(`/healthz`))
+      services:
+        - name: {{ $leader }}
+          port: rest
+{{- else }}
 # Public API host for external apps (e.g. api.nebuladb.net). Routes
 # straight at the server's REST port, without the showcase's Google
 # sign-in, so the server's own bearer check (NEBULA_API_KEYS / JWT) is
@@ -36,14 +124,15 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: {{ include "nebuladb.server.fullname" . }}
+                name: {{ $leader }}
                 port:
                   name: rest
           - path: /healthz
             pathType: Exact
             backend:
               service:
-                name: {{ include "nebuladb.server.fullname" . }}
+                name: {{ $leader }}
                 port:
                   name: rest
+{{- end }}
 {{- end -}}

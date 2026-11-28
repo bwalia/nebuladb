@@ -1,6 +1,6 @@
 # Design 0015: Multi-region search availability and elastic memory
 
-- **Status**: Proposed (plan only, nothing implemented)
+- **Status**: In progress — decisions taken 2026-11-28 (§5); see §6 for what has shipped
 - **Author**: Claude + @bwalia
 - **Created**: 2026-11-28
 - **Goal**: searches keep answering through any single failure (a pod, a node, the embedding host, a deploy), and each NebulaDB pod can take more memory when it needs it and give it back when it doesn't.
@@ -53,10 +53,7 @@ Phases are ordered by risk removed per unit of effort. Each phase ships on its o
    - reads go to `nebula_read_pool`, writes to the leader;
    - route on `/healthz/caught-up` so a lagging or recovering copy drops out. Keep a lag budget, e.g. 5s or 50MB.
    - Today's `backup` ordering becomes round-robin across healthy copies, so load spreads instead of piling on the leader.
-2. **Readiness that means "can search".** Today the pod is Ready during the 23-minute recovery. The fix:
-   - add a `startupProbe` on `/healthz` (ok|degraded) with a 60-min budget;
-   - point readiness at "recovered and caught up".
-   That way Services, Traefik and the staged rollout all see the truth, without the special waiting logic in `k8s_staged_rollout.sh`.
+2. ~~**Readiness that means "can search".**~~ **Dropped after review.** Readiness stays on `/healthz/live` on purpose (values.yaml): with readiness on `/healthz`, a recovering leader left the Service endpoints, so nginx got refused connections and served 502/504 instead of failing over cleanly on the boot stub's 503 (2026-09-24). Failover is driven by the 503 itself: nginx `proxy_next_upstream` and Traefik `failover.errors`, both of which replay the same request on the next copy. `k8s_staged_rollout.sh` keeps waiting on `/healthz` explicitly.
 3. **PodDisruptionBudgets** (`minAvailable: 1`) across leader, follower and region-b, so node drains can't take every copy at once.
 4. **Search degrades instead of failing when embeddings are down.**
    - Query path: LAN endpoints → public gateway fallback (`NEBULA_EMBED_FALLBACK_*` exists but isn't set in prod) → query-vector cache → BM25-only.
@@ -130,9 +127,33 @@ Phase 1 items 1, 2 and 4, plus Phase 3 item 1.
 
 Phase 2 item 1 (getting the follower off debworker00) is the most important infra change, and it needs a decision on 2a vs 2b.
 
-## 5. Decisions needed
+## 5. Decisions (2026-11-28)
 
-1. Follower placement: fix the WAN overlay so cloud003/vps005 can be used (2a), or buy RAM (2b)?
-2. Is the public embedding gateway an acceptable fallback for *query* embeddings in prod? It means query text leaves the LAN.
-3. Memory controller: home-grown (prod-watch / CronJob, small and auditable) or VPA?
-4. Should BM25-only degraded answers be on by default for API clients, or opt-in per request?
+1. **Follower placement: 2a, fix the path to the edge nodes. Needs a networking decision first.** What the investigation found:
+   - cloud003 and vps005 are public VPSes (77.68.x). Every LAN node advertises its NATed 192.168.1.x address as its flannel public IP, and flannel runs VXLAN.
+   - So VXLAN packets between an edge node and a LAN node can't reach each other in either direction.
+   - Fixing this changes the overlay for every tenant in the cluster: either `flannel-backend=wireguard-native` with reachable endpoints, or a Tailscale/WireGuard mesh with `--flannel-iface`.
+   - That needs a planned cluster-wide window and owner sign-off. It is not a NebulaDB-only change.
+2. **Yes:** the public gateway (`https://ollama.workstation.co.uk/v1`, the same nomic-embed-text @ 768 that int uses) is the last-resort query-embedding fallback.
+3. **Home-grown:** an in-cluster CronJob (`memoryAutoscaler`), namespaced RBAC only, using the pod `resize` subresource.
+4. **Yes:** BM25-only answers are on by default. They carry `degraded: "lexical_only"` and an `x-nebula-degraded` header, and `NEBULA_SEARCH_LEXICAL_FALLBACK=false` turns them off.
+
+## 6. Progress
+
+| Item | State |
+|---|---|
+| 1.1 read pool: region-b as last nginx backup, search POSTs via the read pool, 3 tries | chart PR (this change) |
+| 1.1 `api.nebuladb.net` read failover: Traefik `failover.errors` 502-504, leader → follower → region-b; writes leader-only | chart PR. GET and POST replay (body intact) verified on int against a 503 stub |
+| 1.3 one PDB across all serving copies (`minAvailable: 2` in prod) | chart PR |
+| 1.4 embed fallback to public gateway (prod env) | chart PR |
+| 1.4 lexical-only search fallback | server PR (in progress) |
+| 3.1 requests = settled working set (leader 44Gi, follower 46Gi, region-b 32Gi) | chart PR. Apply in place with no restart, then the next deploy carries them |
+| 3.2 memory autoscaler CronJob (dry-run first in prod) | chart PR. Grow and calm paths dry-run-tested on int |
+| 3.3 snapshot admission, `/healthz/memory` `wants_limit_bytes`, ingest 429 at critical memory, release after snapshot/bulk | server PR #229 |
+| 2.1 follower off debworker00 | blocked on §5.1 networking decision |
+| 2.2 region-b re-enable snapshots | after #229 is live (admission prevents the OOM) |
+
+**Found on the way: debworker00 is CPU-saturated.**
+- Load average is ~165 on 12 cores, CPU pressure ~65%, and the kubelet took minutes to start new pods.
+- Besides the leader and follower, several processes 80–100 days old (`sudo`, headless Chrome, Python `MainThread`) each hold ~90% of a core.
+- They are not NebulaDB processes. Cleaning them up is the owner's call, but they slow recovery and every pod on that node.
