@@ -192,11 +192,7 @@ impl FailoverEmbedder {
 
 /// Whether another endpoint might succeed where this one failed.
 fn retryable(err: &EmbedError) -> bool {
-    match err {
-        EmbedError::Http(_) | EmbedError::Decode(_) => true,
-        EmbedError::Provider { status, .. } => *status == 429 || *status >= 500,
-        _ => false,
-    }
+    err.is_unavailable()
 }
 
 #[async_trait]

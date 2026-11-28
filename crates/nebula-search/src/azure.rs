@@ -343,6 +343,7 @@ fn azure_search_to_response(v: &Value, took_ms: u64) -> SearchResponse {
         explain: None,
         warnings: Vec::new(),
         capability_id: Some("azure_search.external".into()),
+        degraded: None,
     }
 }
 

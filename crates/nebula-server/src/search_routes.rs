@@ -236,6 +236,11 @@ pub async fn search_docs(
 ) -> Result<impl IntoResponse, ApiError> {
     let req = azure_body_to_request(&name, body);
     let resp = run_unified_search(&s, req, &headers).await?;
+    let out_headers = crate::router::degraded_headers(
+        &s,
+        crate::metrics::FallbackEndpoint::AzureSearch,
+        resp.degraded,
+    );
     // Azure-shaped envelope
     let value: Vec<_> = resp
         .hits
@@ -250,7 +255,7 @@ pub async fn search_docs(
             })
         })
         .collect();
-    Ok(Json(json!({
+    let mut body = json!({
         "value": value,
         "@odata.count": resp.total_count,
         "@search.answers": resp.answers,
@@ -258,7 +263,11 @@ pub async fn search_docs(
         "warnings": resp.warnings,
         "explain": resp.explain,
         "capability_id": resp.capability_id,
-    })))
+    });
+    if let Some(d) = resp.degraded {
+        body["degraded"] = json!(d);
+    }
+    Ok((out_headers, Json(body)))
 }
 
 pub async fn compat_all(State(s): State<AppState>) -> impl IntoResponse {

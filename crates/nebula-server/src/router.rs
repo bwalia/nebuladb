@@ -23,10 +23,32 @@ use tower_http::timeout::TimeoutLayer;
 use tower_http::trace::TraceLayer;
 
 use nebula_index::explain::{self as ix, Explain, ExplainKind, Stage};
+use nebula_index::Degraded;
 use nebula_llm::{build_grounded_prompt, build_rag_prompt, HistoryTurn, LlmChunk};
 
 use crate::error::ApiError;
+use crate::metrics::FallbackEndpoint;
 use crate::state::AppState;
+
+/// Response headers for a search answer. When it was served
+/// lexical-only (design 0015) this counts it on
+/// `nebula_search_lexical_fallback_total{endpoint}` and sets
+/// `x-nebula-degraded: lexical_only`; otherwise it is empty.
+pub(crate) fn degraded_headers(
+    s: &AppState,
+    endpoint: FallbackEndpoint,
+    degraded: Option<Degraded>,
+) -> axum::http::HeaderMap {
+    let mut headers = axum::http::HeaderMap::new();
+    if let Some(d) = degraded {
+        s.metrics.inc_lexical_fallback(endpoint);
+        headers.insert(
+            Degraded::HEADER,
+            axum::http::HeaderValue::from_static(d.as_str()),
+        );
+    }
+    headers
+}
 
 pub fn build_router(state: AppState) -> Router {
     let limit = state.config.max_body_bytes;
@@ -1080,6 +1102,10 @@ struct SearchResponse {
     took_ms: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     explain: Option<Explain>,
+    /// `lexical_only` when the query could not be embedded and BM25
+    /// answered alone (design 0015). Absent on a full search.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    degraded: Option<Degraded>,
 }
 
 async fn vector_search(
@@ -1107,6 +1133,8 @@ async fn vector_search(
         hits: resp.to_legacy_hits(),
         took_ms: resp.took_ms,
         explain: None,
+        // A raw vector never needs embedding, so it is never degraded.
+        degraded: None,
     }))
 }
 
@@ -1114,7 +1142,7 @@ async fn ai_search(
     State(s): State<AppState>,
     headers: axum::http::HeaderMap,
     Json(req): Json<AiSearchRequest>,
-) -> Result<Json<SearchResponse>, ApiError> {
+) -> Result<(axum::http::HeaderMap, Json<SearchResponse>), ApiError> {
     if req.query.trim().is_empty() {
         return Err(ApiError::BadRequest("query must be non-empty".into()));
     }
@@ -1129,11 +1157,16 @@ async fn ai_search(
     );
     let resp = crate::search_routes::run_unified_search(&s, unified, &headers).await?;
     s.metrics.inc_semantic_search();
-    Ok(Json(SearchResponse {
-        hits: resp.to_legacy_hits(),
-        took_ms: resp.took_ms,
-        explain: resp.explain,
-    }))
+    let headers = degraded_headers(&s, FallbackEndpoint::AiSearch, resp.degraded);
+    Ok((
+        headers,
+        Json(SearchResponse {
+            hits: resp.to_legacy_hits(),
+            took_ms: resp.took_ms,
+            explain: resp.explain,
+            degraded: resp.degraded,
+        }),
+    ))
 }
 
 fn validate_top_k(top_k: usize, max: usize) -> Result<usize, ApiError> {
@@ -1267,6 +1300,10 @@ struct RagResponse {
     answer: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     explain: Option<Explain>,
+    /// `lexical_only` when grounding was retrieved by BM25 alone because
+    /// the query could not be embedded (design 0015).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    degraded: Option<Degraded>,
 }
 
 async fn ai_rag(
@@ -1289,6 +1326,7 @@ async fn ai_rag(
     // (which fixed search_vector but missed the search_text leak
     // for the RAG / SQL / gRPC paths).
     let started = std::time::Instant::now();
+    let mut degraded = None;
     let (hits, ex) = if let Some(docs) = req.context.take() {
         // Caller already chose the grounding set; scores are the
         // caller's rank order, not ANN distances, so report 0.
@@ -1313,18 +1351,28 @@ async fn ai_rag(
         });
         (hits, ex)
     } else if req.explain {
-        let (hits, trace) = std::sync::Arc::clone(&s.index)
-            .search_text_explained(req.query.clone(), req.bucket.clone(), top_k, None, None)
+        let (out, trace) = std::sync::Arc::clone(&s.index)
+            .search_text_explained_or_lexical(
+                req.query.clone(),
+                req.bucket.clone(),
+                top_k,
+                None,
+                None,
+                None,
+            )
             .await?;
+        degraded = out.degraded;
         let mut ex = Explain::new(ExplainKind::Rag, true);
         ex.absorb(trace);
-        (hits, Some(ex))
+        (out.hits, Some(ex))
     } else {
-        let hits = std::sync::Arc::clone(&s.index)
-            .search_text_blocking(req.query.clone(), req.bucket.clone(), top_k, None)
+        let out = std::sync::Arc::clone(&s.index)
+            .search_text_blocking_or_lexical(req.query.clone(), req.bucket.clone(), top_k, None)
             .await?;
-        (hits, None)
+        degraded = out.degraded;
+        (out.hits, None)
     };
+    let headers = degraded_headers(&s, FallbackEndpoint::AiRag, degraded);
     let prompt_started = std::time::Instant::now();
     let snippets: Vec<&str> = hits.iter().map(|h| h.text.as_str()).collect();
     let history: Vec<HistoryTurn<'_>> = req
@@ -1351,7 +1399,11 @@ async fn ai_rag(
             .generate(prompt)
             .await
             .map_err(|e| ApiError::Internal(format!("llm: {e}")))?;
-        Ok(rag_sse_response(req.query, hits, llm_stream, rex))
+        Ok((
+            headers,
+            rag_sse_response(req.query, hits, llm_stream, rex, degraded),
+        )
+            .into_response())
     } else {
         // Non-streaming path: drain the LLM stream into a single
         // string and return JSON. Useful for curl / ORMs without SSE
@@ -1377,13 +1429,17 @@ async fn ai_rag(
                 _ => {}
             }
         }
-        Ok(Json(RagResponse {
-            query: req.query,
-            context: hits,
-            answer,
-            explain: rex.map(RagExplain::finish),
-        })
-        .into_response())
+        Ok((
+            headers,
+            Json(RagResponse {
+                query: req.query,
+                context: hits,
+                answer,
+                explain: rex.map(RagExplain::finish),
+                degraded,
+            }),
+        )
+            .into_response())
     }
 }
 
@@ -1468,10 +1524,21 @@ fn rag_sse_response(
     hits: Vec<nebula_index::Hit>,
     llm_stream: futures::stream::BoxStream<'static, nebula_llm::Result<LlmChunk>>,
     explain: Option<RagExplain>,
+    degraded: Option<Degraded>,
 ) -> Response {
-    let context_events = hits
-        .into_iter()
-        .map(|h| Ok::<_, Infallible>(Event::default().event("context").json_data(h).unwrap()));
+    // A lexical-only answer says so up front, before any context frame.
+    let degraded_event = degraded.map(|d| {
+        Ok::<_, Infallible>(
+            Event::default()
+                .event("degraded")
+                .json_data(serde_json::json!({ "degraded": d }))
+                .unwrap(),
+        )
+    });
+    let context_events = degraded_event.into_iter().chain(
+        hits.into_iter()
+            .map(|h| Ok::<_, Infallible>(Event::default().event("context").json_data(h).unwrap())),
+    );
 
     // Explain state is shared between the answer stream and the trailer:
     // whichever sees the end first (the LLM's `Done`, or the stream just
@@ -1578,6 +1645,10 @@ struct RagAnswerResponse {
     took_ms: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     explain: Option<Explain>,
+    /// `lexical_only` when grounding was retrieved by BM25 alone because
+    /// the query could not be embedded (design 0015).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    degraded: Option<Degraded>,
 }
 
 fn attribute(hit: &nebula_index::Hit) -> AnswerSource {
@@ -1617,7 +1688,7 @@ async fn retrieve_grounding(
     expand: bool,
     rerank: bool,
     mut ex: Option<&mut Explain>,
-) -> Result<Vec<nebula_index::Hit>, ApiError> {
+) -> Result<(Vec<nebula_index::Hit>, Option<Degraded>), ApiError> {
     // 1. Expansion. Default expander returns just the original query, so
     // the non-expand path is a single-element loop.
     let started = std::time::Instant::now();
@@ -1665,12 +1736,27 @@ async fn retrieve_grounding(
     let better = |new: f32, old: f32| if hybrid { new > old } else { new < old };
     let weights = s.hybrid_weights.resolve(bucket.as_deref());
     let mut retrieved = 0;
+    // Any variant served lexical-only (design 0015) degrades the answer.
+    let mut degraded = None;
     for (i, v) in variants.iter().enumerate() {
         let hits = if let Some(ex) = ex.as_deref_mut() {
-            let (hits, trace) = std::sync::Arc::clone(&s.index)
-                .search_text_explained(v.clone(), bucket.clone(), fetch_k, None, hybrid.then_some(weights))
+            let (out, trace) = std::sync::Arc::clone(&s.index)
+                .search_text_explained_or_lexical(
+                    v.clone(),
+                    bucket.clone(),
+                    fetch_k,
+                    None,
+                    hybrid.then_some(weights),
+                    None,
+                )
                 .await?;
-            let prefix = if variants.len() > 1 { format!("variant {}: ", i + 1) } else { String::new() };
+            degraded = degraded.or(out.degraded);
+            let hits = out.hits;
+            let prefix = if variants.len() > 1 {
+                format!("variant {}: ", i + 1)
+            } else {
+                String::new()
+            };
             for mut st in trace.stages {
                 st.label = format!("{prefix}{}", st.label);
                 ex.stages.push(st);
@@ -1690,13 +1776,23 @@ async fn retrieve_grounding(
             }
             hits
         } else if hybrid {
-            std::sync::Arc::clone(&s.index)
-                .search_text_hybrid_blocking(v.clone(), bucket.clone(), fetch_k, None, weights)
-                .await?
+            let out = std::sync::Arc::clone(&s.index)
+                .search_text_hybrid_blocking_or_lexical(
+                    v.clone(),
+                    bucket.clone(),
+                    fetch_k,
+                    None,
+                    weights,
+                )
+                .await?;
+            degraded = degraded.or(out.degraded);
+            out.hits
         } else {
-            std::sync::Arc::clone(&s.index)
-                .search_text_blocking(v.clone(), bucket.clone(), fetch_k, None)
-                .await?
+            let out = std::sync::Arc::clone(&s.index)
+                .search_text_blocking_or_lexical(v.clone(), bucket.clone(), fetch_k, None)
+                .await?;
+            degraded = degraded.or(out.degraded);
+            out.hits
         };
         retrieved += hits.len();
         for h in hits {
@@ -1825,7 +1921,7 @@ async fn retrieve_grounding(
             })
             .collect();
     }
-    Ok(out)
+    Ok((out, degraded))
 }
 
 /// Non-streaming, one-call RAG: retrieve → prompt → drain LLM → return
@@ -1836,7 +1932,7 @@ async fn retrieve_grounding(
 async fn rag_answer(
     State(s): State<AppState>,
     Json(req): Json<RagAnswerRequest>,
-) -> Result<Json<RagAnswerResponse>, ApiError> {
+) -> Result<(axum::http::HeaderMap, Json<RagAnswerResponse>), ApiError> {
     if req.query.trim().is_empty() {
         return Err(ApiError::BadRequest("query must be non-empty".into()));
     }
@@ -1845,7 +1941,7 @@ async fn rag_answer(
     let started = std::time::Instant::now();
 
     let mut ex = req.explain.then(|| Explain::new(ExplainKind::Rag, true));
-    let hits = retrieve_grounding(
+    let (hits, degraded) = retrieve_grounding(
         &s,
         &req.query,
         &req.bucket,
@@ -1888,13 +1984,18 @@ async fn rag_answer(
     }
 
     let sources = hits.iter().map(attribute).collect();
-    Ok(Json(RagAnswerResponse {
-        query: req.query,
-        answer,
-        sources,
-        took_ms: started.elapsed().as_millis() as u64,
-        explain: rex.map(RagExplain::finish),
-    }))
+    let headers = degraded_headers(&s, FallbackEndpoint::RagAnswer, degraded);
+    Ok((
+        headers,
+        Json(RagAnswerResponse {
+            query: req.query,
+            answer,
+            sources,
+            took_ms: started.elapsed().as_millis() as u64,
+            explain: rex.map(RagExplain::finish),
+            degraded,
+        }),
+    ))
 }
 
 // ---------- SQL ----------
@@ -1915,12 +2016,16 @@ struct SqlQueryResponse {
     rows: Vec<nebula_sql::executor::Row>,
     #[serde(skip_serializing_if = "Option::is_none")]
     explain: Option<Explain>,
+    /// `lexical_only` when a `semantic_match` / `ai_answer` query could
+    /// not be embedded and BM25 answered alone (design 0015).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    degraded: Option<Degraded>,
 }
 
 async fn sql_query(
     State(s): State<AppState>,
     Json(req): Json<SqlQueryRequest>,
-) -> Result<Json<SqlQueryResponse>, ApiError> {
+) -> Result<(axum::http::HeaderMap, Json<SqlQueryResponse>), ApiError> {
     if req.sql.trim().is_empty() {
         return Err(ApiError::BadRequest("sql must be non-empty".into()));
     }
@@ -1934,11 +2039,16 @@ async fn sql_query(
     match result {
         Ok((out, explain)) => {
             s.slow_log.record(&req.sql, took_ms, out.rows.len(), true);
-            Ok(Json(SqlQueryResponse {
-                took_ms: out.took_ms,
-                rows: out.rows,
-                explain,
-            }))
+            let headers = degraded_headers(&s, FallbackEndpoint::Sql, out.degraded);
+            Ok((
+                headers,
+                Json(SqlQueryResponse {
+                    took_ms: out.took_ms,
+                    rows: out.rows,
+                    explain,
+                    degraded: out.degraded,
+                }),
+            ))
         }
         Err(e) => {
             s.slow_log.record(&req.sql, took_ms, 0, false);

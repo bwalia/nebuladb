@@ -62,6 +62,9 @@ pub(crate) struct Bm25Run {
     other_bucket: usize,
     took: Duration,
     exact_bucket: bool,
+    /// Candidates a metadata predicate rejected (lexical fallback for a
+    /// filtered query only; plain BM25 never filters).
+    filtered_out: usize,
 }
 
 /// Per-document fusion inputs, kept for EXPLAIN.
@@ -302,23 +305,37 @@ impl TextIndex {
         })
     }
 
-    pub(crate) fn run_bm25(&self, query: &str, bucket: Option<&str>, k: usize) -> Bm25Run {
+    /// `filter`, when set, is a metadata predicate applied the same way
+    /// [`Self::run_vector`] applies it: rejected docs never become hits
+    /// and `k` counts docs that pass. Only the lexical fallback for a
+    /// filtered text query (design 0015) passes one.
+    pub(crate) fn run_bm25(
+        &self,
+        query: &str,
+        bucket: Option<&str>,
+        k: usize,
+        filter: Option<&MetaFilter>,
+    ) -> Bm25Run {
         let g = self.inner.read();
         let corpus = g.docs.len();
         if let Some(b) = bucket {
             let bucket_docs = g.by_bucket.get(b).map(|s| s.len()).unwrap_or(0);
             if prefer_exact_bucket(bucket_docs, corpus, k) {
-                return Self::run_bm25_exact_bucket(&g, query, b, k, bucket_docs);
+                return Self::run_bm25_exact_bucket(&g, query, b, k, bucket_docs, filter);
             }
         }
 
         // Over-fetch when bucket-filtering, same rationale as the
         // vector path: BM25 ranks the whole corpus and we post-filter.
-        let fetch = bucket_fetch(bucket, k);
+        // A metadata predicate drops more, so it over-fetches again.
+        let fetch = match filter {
+            Some(_) => bucket_fetch(Some("_"), bucket_fetch(bucket, k)),
+            None => bucket_fetch(bucket, k),
+        };
         let started = Instant::now();
         let (raw, matched) = g.bm25.search_counted(query, fetch);
         let mut hits = Vec::with_capacity(raw.len().min(k));
-        let (mut examined, mut missing, mut other_bucket) = (0, 0, 0);
+        let (mut examined, mut missing, mut other_bucket, mut filtered_out) = (0, 0, 0, 0);
         for r in &raw {
             if hits.len() >= k {
                 break;
@@ -334,7 +351,17 @@ impl TextIndex {
                     continue;
                 }
             }
-            hits.push(doc.hit(r.score));
+            match filter {
+                Some(f) => {
+                    let meta = doc.metadata();
+                    if !f(&meta) {
+                        filtered_out += 1;
+                        continue;
+                    }
+                    hits.push(doc.hit_with(r.score, meta));
+                }
+                None => hits.push(doc.hit(r.score)),
+            }
         }
         Bm25Run {
             hits,
@@ -346,6 +373,7 @@ impl TextIndex {
             other_bucket,
             took: started.elapsed(),
             exact_bucket: false,
+            filtered_out,
         }
     }
 
@@ -355,6 +383,7 @@ impl TextIndex {
         bucket: &str,
         k: usize,
         bucket_docs: usize,
+        filter: Option<&MetaFilter>,
     ) -> Bm25Run {
         let started = Instant::now();
         let ids: Vec<nebula_core::Id> = g
@@ -362,17 +391,30 @@ impl TextIndex {
             .get(bucket)
             .map(|keys| keys.values().copied().collect())
             .unwrap_or_default();
-        let mut scored: Vec<(f32, &crate::StoredDoc)> = Vec::with_capacity(ids.len());
-        let mut missing = 0;
+        let mut scored: Vec<(f32, &crate::StoredDoc, Option<serde_json::Value>)> =
+            Vec::with_capacity(ids.len());
+        let (mut missing, mut filtered_out) = (0, 0);
         for id in &ids {
             let Some(doc) = g.docs.get(id) else {
                 missing += 1;
                 continue;
             };
             let score = g.bm25.score_doc(query, id.0, &doc.text);
-            if score > 0.0 {
-                scored.push((score, doc.as_ref()));
+            if score <= 0.0 {
+                continue;
             }
+            let meta = match filter {
+                Some(f) => {
+                    let meta = doc.metadata();
+                    if !f(&meta) {
+                        filtered_out += 1;
+                        continue;
+                    }
+                    Some(meta)
+                }
+                None => None,
+            };
+            scored.push((score, doc.as_ref(), meta));
         }
         let matched = scored.len();
         scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
@@ -382,7 +424,10 @@ impl TextIndex {
         let examined = scored.len();
         let hits: Vec<Hit> = scored
             .into_iter()
-            .map(|(score, doc)| doc.hit(score))
+            .map(|(score, doc, meta)| match meta {
+                Some(meta) => doc.hit_with(score, meta),
+                None => doc.hit(score),
+            })
             .collect();
         Bm25Run {
             hits,
@@ -394,6 +439,7 @@ impl TextIndex {
             other_bucket: 0,
             took: started.elapsed(),
             exact_bucket: true,
+            filtered_out,
         }
     }
 
@@ -410,7 +456,7 @@ impl TextIndex {
         // top-k's, not just their intersection.
         let stage_k = k.saturating_mul(4).max(16);
         let vector = self.run_vector(query_vector, bucket, stage_k, ef, None)?;
-        let bm25 = self.run_bm25(query_text, bucket, stage_k);
+        let bm25 = self.run_bm25(query_text, bucket, stage_k, None);
 
         let started = Instant::now();
         // Map vector distance → similarity so "higher = better" holds
@@ -494,6 +540,24 @@ impl TextIndex {
     ) -> Result<(Vec<Hit>, SearchTrace)> {
         let started = Instant::now();
         let qv = self.embedder.embed_one(&query).await?;
+        self.explain_text_with_vector(qv, started.elapsed(), query, bucket, k, ef, hybrid, filter)
+            .await
+    }
+
+    /// The part of [`Self::search_text_explained_where`] after the query
+    /// is embedded; shared with the lexical-fallback twin.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) async fn explain_text_with_vector(
+        self: Arc<Self>,
+        qv: Vec<f32>,
+        embed_took: Duration,
+        query: String,
+        bucket: Option<String>,
+        k: usize,
+        ef: Option<usize>,
+        hybrid: Option<(f32, f32)>,
+        filter: Option<MetaFilter>,
+    ) -> Result<(Vec<Hit>, SearchTrace)> {
         let model = self.embedder.model().to_string();
         let embed = Stage::new(
             "embed",
@@ -503,7 +567,7 @@ impl TextIndex {
                 qv.len()
             ),
         )
-        .took(started.elapsed())
+        .took(embed_took)
         .attr("model", model.clone())
         .attr("dim", qv.len())
         .attr("query", query.clone());
@@ -644,7 +708,126 @@ impl TextIndex {
         }
     }
 
-    fn bm25_stages(&self, run: &Bm25Run, query: &str, bucket: Option<&str>, trace: &mut SearchTrace) {
+    /// EXPLAIN for a search served lexical-only because the query could
+    /// not be embedded (design 0015). Scores follow the same sense as
+    /// the search it stands in for — see [`crate::fallback`].
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn explain_lexical_fallback(
+        &self,
+        err: &nebula_embed::EmbedError,
+        embed_took: Duration,
+        query: &str,
+        bucket: Option<&str>,
+        k: usize,
+        hybrid: Option<(f32, f32)>,
+        filter: Option<MetaFilter>,
+    ) -> (Vec<Hit>, SearchTrace) {
+        let mut trace = SearchTrace::default();
+        let model = self.embedder.model().to_string();
+        trace.stages.push(
+            Stage::new(
+                "embed",
+                "Embed query (failed — vector stage skipped)",
+                format!(
+                    "The '{model}' embedder is unavailable ({err}), so the vector stage was \
+                     skipped and the query was answered by keyword search (BM25) alone."
+                ),
+            )
+            .rows(None, Some(0))
+            .took(embed_took)
+            .attr("model", model)
+            .attr("query", query)
+            .attr("vector_stage", "skipped")
+            .attr("degraded", crate::Degraded::LexicalOnly.as_str()),
+        );
+        // Hybrid ignores the metadata filter (same as the full path).
+        let filter = if hybrid.is_some() { None } else { filter };
+        let run = self.run_bm25(query, bucket, k, filter.as_ref());
+        self.bm25_stages(&run, query, bucket, &mut trace);
+        if run.filtered_out > 0 {
+            trace.stages.push(
+                Stage::new(
+                    "filter",
+                    "Metadata filter",
+                    format!(
+                        "The WHERE predicate rejected {} keyword matches.",
+                        run.filtered_out
+                    ),
+                )
+                .attr("filtered_out", run.filtered_out),
+            );
+        }
+        let (hits, kind, weight) = match hybrid {
+            Some((_, w_bm)) => (
+                crate::fallback::bm25_as_fused(run.hits.clone(), w_bm),
+                ScoreKind::Fused,
+                Some(w_bm),
+            ),
+            None => (
+                crate::fallback::bm25_as_distance(run.hits.clone()),
+                ScoreKind::Distance,
+                None,
+            ),
+        };
+        trace.notes.push(Note::warn(format!(
+            "Degraded: lexical_only. The query embedding failed ({err}); results are keyword \
+             (BM25) matches only, so paraphrases without shared words are missed. {}",
+            match hybrid {
+                Some(_) => "Scores are the BM25 half of the hybrid fusion (higher is better).",
+                None =>
+                    "Scores are 1 / (1 + bm25), so lower is still better as for a vector distance.",
+            }
+        )));
+        let norm = min_max_normalize(run.hits.iter().map(|h| h.score));
+        let g = self.inner.read();
+        trace.hits = hits
+            .iter()
+            .zip(&run.hits)
+            .zip(norm)
+            .enumerate()
+            .map(|(i, ((h, raw), n))| {
+                let terms = g
+                    .lookup(&h.bucket, &h.id)
+                    .map(|id| g.bm25.explain_doc(query, id.0, &h.text))
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(|t| TermPart {
+                        term: t.term,
+                        tf: t.tf,
+                        df: t.df,
+                        idf: t.idf,
+                        contribution: t.contribution,
+                    })
+                    .collect();
+                HitExplain {
+                    id: h.id.clone(),
+                    rank: i + 1,
+                    final_score: h.score,
+                    score_kind: kind,
+                    vector: None,
+                    bm25: Some(Bm25Part {
+                        score: raw.score,
+                        normalized: weight.map(|_| n),
+                        weight,
+                        weighted: weight.map(|w| w * n),
+                        rank: Some(i + 1),
+                        terms,
+                    }),
+                    filters: None,
+                }
+            })
+            .collect();
+        drop(g);
+        (hits, trace)
+    }
+
+    fn bm25_stages(
+        &self,
+        run: &Bm25Run,
+        query: &str,
+        bucket: Option<&str>,
+        trace: &mut SearchTrace,
+    ) {
         let (terms, n_docs) = {
             let g = self.inner.read();
             (g.bm25.query_terms(query), g.bm25.len())

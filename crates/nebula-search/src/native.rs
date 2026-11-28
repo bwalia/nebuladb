@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use nebula_index::explain::{Explain, ExplainKind};
-use nebula_index::TextIndex;
+use nebula_index::{Degraded, TextIndex};
 use nebula_rerank::{Candidate, NoopReranker, Reranker};
 
 use crate::backend::{IndexRegistry, Result, SearchBackend, SearchError};
@@ -48,7 +48,16 @@ impl NativeBackend {
         &self.registry
     }
 
-    async fn retrieve(&self, req: &SearchRequest) -> Result<(Vec<SearchHit>, Option<Explain>, Vec<String>)> {
+    #[allow(clippy::type_complexity)]
+    async fn retrieve(
+        &self,
+        req: &SearchRequest,
+    ) -> Result<(
+        Vec<SearchHit>,
+        Option<Explain>,
+        Vec<String>,
+        Option<Degraded>,
+    )> {
         let mut warnings = Vec::new();
         let bucket = req.effective_index().map(|s| s.to_string());
         let top = req.top.max(1);
@@ -92,6 +101,9 @@ impl NativeBackend {
 
         let started = std::time::Instant::now();
         let mut explain = req.explain.then(|| Explain::new(ExplainKind::Search, true));
+        // Set when a text query could not be embedded and BM25 answered
+        // alone (design 0015).
+        let mut degraded = None;
 
         let raw_hits = match req.mode {
             SearchMode::Keyword | SearchMode::FullText => {
@@ -118,32 +130,42 @@ impl NativeBackend {
                         ));
                     }
                     if req.explain {
-                        let (hits, trace) = Arc::clone(&self.index)
-                            .search_text_explained(
+                        let (out, trace) = Arc::clone(&self.index)
+                            .search_text_explained_or_lexical(
                                 req.query.clone(),
                                 bucket.clone(),
                                 fetch_k,
                                 req.ef,
                                 None,
+                                None,
                             )
                             .await?;
+                        degraded = out.degraded;
                         if let Some(ex) = explain.as_mut() {
                             ex.absorb(trace);
+                            let what = match degraded {
+                                Some(_) => {
+                                    "Vector search (degraded: lexical_only, vector stage skipped)"
+                                }
+                                None => "Vector search",
+                            };
                             ex.finish(
-                                format!("Vector search returned {} hits", hits.len()),
+                                format!("{what} returned {} hits", out.hits.len()),
                                 started.elapsed(),
                             );
                         }
-                        hits
+                        out.hits
                     } else {
-                        Arc::clone(&self.index)
-                            .search_text_blocking(
+                        let out = Arc::clone(&self.index)
+                            .search_text_blocking_or_lexical(
                                 req.query.clone(),
                                 bucket.clone(),
                                 fetch_k,
                                 req.ef,
                             )
-                            .await?
+                            .await?;
+                        degraded = out.degraded;
+                        out.hits
                     }
                 }
             }
@@ -161,29 +183,37 @@ impl NativeBackend {
                     ));
                 }
                 if req.explain {
-                    let (hits, trace) = Arc::clone(&self.index)
-                        .search_text_explained(
+                    let (out, trace) = Arc::clone(&self.index)
+                        .search_text_explained_or_lexical(
                             req.query.clone(),
                             bucket.clone(),
                             fetch_k,
                             req.ef,
                             Some(weights),
+                            None,
                         )
                         .await?;
+                    degraded = out.degraded;
                     if let Some(ex) = explain.as_mut() {
                         ex.absorb(trace);
-                        ex.finish(
-                            format!(
+                        let summary = match degraded {
+                            Some(_) => format!(
+                                "Hybrid search degraded to lexical_only (vector stage skipped) \
+                                 returned {} hits",
+                                out.hits.len()
+                            ),
+                            None => format!(
                                 "Hybrid search (vector×{} + BM25×{}) returned {} hits",
                                 weights.0,
                                 weights.1,
-                                hits.len()
+                                out.hits.len()
                             ),
-                            started.elapsed(),
-                        );
+                        };
+                        ex.finish(summary, started.elapsed());
                     }
-                    hits
-                } else if let Some(vq) = req.vector_queries.first().and_then(|q| q.vector.as_ref()) {
+                    out.hits
+                } else if let Some(vq) = req.vector_queries.first().and_then(|q| q.vector.as_ref())
+                {
                     self.index.search_vector_hybrid(
                         vq,
                         &req.query,
@@ -193,15 +223,17 @@ impl NativeBackend {
                         weights,
                     )?
                 } else {
-                    Arc::clone(&self.index)
-                        .search_text_hybrid_blocking(
+                    let out = Arc::clone(&self.index)
+                        .search_text_hybrid_blocking_or_lexical(
                             req.query.clone(),
                             bucket.clone(),
                             fetch_k,
                             req.ef,
                             weights,
                         )
-                        .await?
+                        .await?;
+                    degraded = out.degraded;
+                    out.hits
                 }
             }
         };
@@ -249,7 +281,15 @@ impl NativeBackend {
         }
         hits.truncate(top);
 
-        Ok((hits, explain, warnings))
+        if degraded.is_some() {
+            warnings.push(
+                "degraded: lexical_only — the query embedding is unavailable, so results are \
+                 keyword (BM25) matches only"
+                    .into(),
+            );
+        }
+
+        Ok((hits, explain, warnings, degraded))
     }
 
     fn compute_facets(&self, index: &str, fields: &[String], sample: &[SearchHit]) -> Vec<FacetResult> {
@@ -287,7 +327,7 @@ impl NativeBackend {
 impl SearchBackend for NativeBackend {
     async fn search(&self, req: SearchRequest) -> Result<SearchResponse> {
         let started = std::time::Instant::now();
-        let (hits, explain, warnings) = self.retrieve(&req).await?;
+        let (hits, explain, warnings, degraded) = self.retrieve(&req).await?;
         let facets = if req.facets.is_empty() {
             Vec::new()
         } else {
@@ -303,6 +343,7 @@ impl SearchBackend for NativeBackend {
             explain,
             warnings,
             capability_id: Some("azure_search.docs_search".into()),
+            degraded,
         })
     }
 

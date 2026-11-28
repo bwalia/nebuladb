@@ -12,12 +12,13 @@
 //! lives in the planner, not here.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
 use futures::StreamExt;
-use nebula_index::{Hit, TextIndex};
+use nebula_index::{Degraded, Hit, SearchOutcome, TextIndex};
 use nebula_llm::{build_rag_prompt, LlmChunk, LlmClient};
 
 use std::time::Instant;
@@ -43,6 +44,11 @@ pub struct Row {
 pub struct QueryResult {
     pub took_ms: u64,
     pub rows: Vec<Row>,
+    /// `lexical_only` when a `semantic_match` / `ai_answer` query could
+    /// not be embedded and BM25 answered alone (design 0015). Degraded
+    /// results are never cached.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub degraded: Option<Degraded>,
 }
 
 pub struct Executor {
@@ -51,11 +57,25 @@ pub struct Executor {
     /// engine was built without one — `ai_answer` then errors with a
     /// clear message rather than silently degrading.
     llm: Option<Arc<dyn LlmClient>>,
+    /// Some retrieval in this run was served lexical-only.
+    degraded: AtomicBool,
 }
 
 impl Executor {
     pub fn new(index: Arc<TextIndex>) -> Self {
-        Self { index, llm: None }
+        Self {
+            index,
+            llm: None,
+            degraded: AtomicBool::new(false),
+        }
+    }
+
+    /// Unwrap a search outcome, remembering if it was degraded.
+    fn note(&self, out: SearchOutcome) -> Vec<Hit> {
+        if out.degraded.is_some() {
+            self.degraded.store(true, Ordering::Relaxed);
+        }
+        out.hits
     }
 
     /// Attach an LLM so `ai_answer(...)` queries can synthesize answers.
@@ -89,6 +109,10 @@ impl Executor {
         Ok(QueryResult {
             took_ms: started.elapsed().as_millis() as u64,
             rows,
+            degraded: self
+                .degraded
+                .load(Ordering::Relaxed)
+                .then_some(Degraded::LexicalOnly),
         })
     }
 
@@ -107,18 +131,33 @@ impl Executor {
 
         let hits = match rec {
             Some(r) => {
-                let (hits, trace) = self
+                let (out, trace) = self
                     .index
                     .clone()
-                    .search_text_explained(plan.query.clone(), plan.bucket.clone(), plan.top_k, None, None)
+                    .search_text_explained_or_lexical(
+                        plan.query.clone(),
+                        plan.bucket.clone(),
+                        plan.top_k,
+                        None,
+                        None,
+                        None,
+                    )
                     .await?;
                 r.absorb(trace, "");
-                hits
+                self.note(out)
             }
             None => {
-                self.index
-                    .search_text(&plan.query, plan.bucket.as_deref(), plan.top_k, None)
-                    .await?
+                let out = self
+                    .index
+                    .clone()
+                    .search_text_blocking_or_lexical(
+                        plan.query.clone(),
+                        plan.bucket.clone(),
+                        plan.top_k,
+                        None,
+                    )
+                    .await?;
+                self.note(out)
             }
         };
 
@@ -237,9 +276,10 @@ impl Executor {
         if let Some(r) = rec {
             let (hits, trace) = match &plan.semantic {
                 SemanticClause::Match { query, .. } => {
-                    self.index
+                    let (out, trace) = self
+                        .index
                         .clone()
-                        .search_text_explained_where(
+                        .search_text_explained_or_lexical(
                             query.clone(),
                             Some(plan.bucket.clone()),
                             top_k,
@@ -247,7 +287,8 @@ impl Executor {
                             None,
                             meta_filter(&plan.filters),
                         )
-                        .await?
+                        .await?;
+                    (self.note(out), trace)
                 }
                 SemanticClause::Distance { vector, .. } => {
                     self.index
@@ -280,10 +321,18 @@ impl Executor {
             let bucket = Some(plan.bucket.clone());
             return Ok(match &plan.semantic {
                 SemanticClause::Match { query, .. } => {
-                    self.index
+                    let out = self
+                        .index
                         .clone()
-                        .search_text_where_blocking(query.clone(), bucket, top_k, None, filter)
-                        .await?
+                        .search_text_where_blocking_or_lexical(
+                            query.clone(),
+                            bucket,
+                            top_k,
+                            None,
+                            filter,
+                        )
+                        .await?;
+                    self.note(out)
                 }
                 SemanticClause::Distance { vector, .. } => {
                     self.index
@@ -298,16 +347,18 @@ impl Executor {
                 // search_text is async only because of the embedder;
                 // the HNSW lookup is sync and would pin a tokio worker.
                 // Use _blocking — same fix as the Distance arm below.
-                Ok(self
+                // Lexical-only when the query can't be embedded.
+                let out = self
                     .index
                     .clone()
-                    .search_text_blocking(
+                    .search_text_blocking_or_lexical(
                         query.clone(),
                         Some(plan.bucket.clone()),
                         top_k,
                         None,
                     )
-                    .await?)
+                    .await?;
+                Ok(self.note(out))
             }
             SemanticClause::Distance { vector, .. } => {
                 // Same wedge-avoidance pattern router.rs:628

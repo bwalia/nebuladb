@@ -24,6 +24,34 @@ use crate::metrics::Metrics;
 use crate::ratelimit::{RateLimitConfig, RateLimiter};
 use crate::slow_log::SlowQueryLog;
 
+/// Env switch for the query-time lexical fallback (design 0015).
+pub const LEXICAL_FALLBACK_ENV: &str = "NEBULA_SEARCH_LEXICAL_FALLBACK";
+
+/// Parse [`LEXICAL_FALLBACK_ENV`]: on unless explicitly turned off
+/// (`false` / `0` / `off` / `no`, any case). Unknown values keep the
+/// default rather than silently disabling a safety net.
+pub fn lexical_fallback_enabled(value: Option<&str>) -> bool {
+    !matches!(
+        value.map(|v| v.trim().to_ascii_lowercase()).as_deref(),
+        Some("false" | "0" | "off" | "no")
+    )
+}
+
+#[cfg(test)]
+mod lexical_fallback_env_tests {
+    use super::lexical_fallback_enabled;
+
+    #[test]
+    fn default_on_and_only_explicit_off_disables() {
+        assert!(lexical_fallback_enabled(None));
+        assert!(lexical_fallback_enabled(Some("true")));
+        assert!(lexical_fallback_enabled(Some("garbage")));
+        for off in ["false", "FALSE", " 0 ", "off", "no"] {
+            assert!(!lexical_fallback_enabled(Some(off)), "{off}");
+        }
+    }
+}
+
 /// Published position of the follower's last-applied cursor, so the
 /// admin endpoint can compute lag without going through the running
 /// follower task. Two atomics rather than a Mutex<WalCursor> because
