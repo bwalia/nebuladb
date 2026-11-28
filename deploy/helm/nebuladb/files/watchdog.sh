@@ -82,7 +82,8 @@ fi
 
 # --- Embedding endpoints (the call the servers make) -----------------------
 for u in $EMBED_URLS; do
-  out=$(curl -sS -m 30 "$u/embeddings" -H 'content-type: application/json' \
+  auth=(); [ -n "${EMBED_API_KEY:-}" ] && auth=(-H "Authorization: Bearer $EMBED_API_KEY")
+  out=$(curl -sS -m 30 "$u/embeddings" -H 'content-type: application/json' "${auth[@]}" \
         -d "{\"model\":\"$EMBED_MODEL\",\"input\":\"watchdog\"}" 2>&1)
   n=$(jq -r '.data[0].embedding | length' <<<"$out" 2>/dev/null)
   [ "${n:-0}" -gt 0 ] 2>/dev/null || problem "embedding endpoint $u not embedding: $(head -c 160 <<<"$out")"

@@ -105,6 +105,9 @@ spec:
                 - name: NEBULA_API_KEYS
                   valueFrom:
                     secretKeyRef: { name: {{ include "nebuladb.fullname" . }}-secrets, key: NEBULA_API_KEYS, optional: true }
+                - name: EMBED_API_KEY
+                  valueFrom:
+                    secretKeyRef: { name: {{ include "nebuladb.fullname" . }}-secrets, key: NEBULA_OPENAI_API_KEY, optional: true }
                 - name: SLACK_WEBHOOK_URL
                   valueFrom:
                     secretKeyRef: { name: {{ $w.slackSecret | default (printf "%s-showcase-alerts" (include "nebuladb.fullname" .)) }}, key: SLACK_WEBHOOK_URL, optional: true }
