@@ -18,6 +18,14 @@
 //! (the env var to `0`) to disable size-based triggers. With both
 //! disabled the scheduler exits at startup.
 //!
+//! Memory admission (design 0015 Phase 3, [`SnapshotHooks`]): when a
+//! trigger fires, the scheduler first checks cgroup headroom against
+//! the estimated snapshot peak x 1.2. Short on headroom, it defers,
+//! logs, and re-checks every `NEBULA_SNAPSHOT_DEFER_RETRY_SECS`
+//! (default 60s) while `/healthz/memory` advertises the limit that
+//! would admit it. Each completed snapshot records its measured peak
+//! and triggers an immediate memory trim.
+//!
 //! The actual snapshot/compact calls happen on `spawn_blocking` —
 //! they hold the index's inner read lock briefly (a couple ms) but
 //! do disk I/O while holding nothing, so they don't stall the
@@ -129,6 +137,16 @@ impl SnapshotSchedulerConfig {
     }
 }
 
+/// Memory hooks around periodic snapshots (design 0015 Phase 3).
+#[derive(Clone, Default)]
+pub struct SnapshotHooks {
+    /// Headroom admission + peak tracking. `None` admits every snapshot
+    /// (historical behaviour).
+    pub budget: Option<Arc<nebula_resource::MemoryBudget>>,
+    /// Immediate trim after each completed snapshot. `None` = no trim.
+    pub release: Option<Arc<crate::memory_profile::MemoryRelease>>,
+}
+
 /// Spawn the scheduler. Returns the join handle so callers can abort
 /// it on shutdown (or just drop it for fire-and-forget).
 ///
@@ -139,10 +157,25 @@ pub fn spawn(
     cfg: SnapshotSchedulerConfig,
     mode: SnapshotMode,
 ) -> tokio::task::JoinHandle<()> {
-    tokio::spawn(async move { run(index, cfg, mode).await })
+    spawn_with_hooks(index, cfg, mode, SnapshotHooks::default())
 }
 
-async fn run(index: Arc<TextIndex>, cfg: SnapshotSchedulerConfig, mode: SnapshotMode) {
+/// [`spawn`] plus memory admission / release hooks.
+pub fn spawn_with_hooks(
+    index: Arc<TextIndex>,
+    cfg: SnapshotSchedulerConfig,
+    mode: SnapshotMode,
+    hooks: SnapshotHooks,
+) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(async move { run(index, cfg, mode, hooks).await })
+}
+
+async fn run(
+    index: Arc<TextIndex>,
+    cfg: SnapshotSchedulerConfig,
+    mode: SnapshotMode,
+    hooks: SnapshotHooks,
+) {
     if !cfg.any_trigger_enabled() {
         tracing::info!("snapshot scheduler disabled (no triggers configured)");
         return;
@@ -174,12 +207,21 @@ async fn run(index: Arc<TextIndex>, cfg: SnapshotSchedulerConfig, mode: Snapshot
     // it crosses the threshold — pegging the inner read lock and
     // starving writers. Observed on 192.168.1.193 leader: 30+
     // snapshots in 9 minutes before the runtime wedged.
-    let mut wal_bytes_at_last_snapshot: u64 = index
-        .wal_stats()
-        .map(|s| s.total_bytes)
-        .unwrap_or(0);
+    let mut wal_bytes_at_last_snapshot: u64 = index.wal_stats().map(|s| s.total_bytes).unwrap_or(0);
+    // Set while a periodic snapshot is deferred for lack of memory
+    // headroom: no admission re-check before this instant (backoff).
+    let mut retry_not_before: Option<Instant> = None;
     loop {
-        tokio::time::sleep(cfg.poll_interval).await;
+        // While deferred, wake for the retry even if it is sooner than
+        // the regular poll.
+        let sleep_for = match retry_not_before {
+            Some(at) => cfg
+                .poll_interval
+                .min(at.saturating_duration_since(Instant::now()))
+                .max(Duration::from_millis(1)),
+            None => cfg.poll_interval,
+        };
+        tokio::time::sleep(sleep_for).await;
 
         // Leader: compact-only, every poll, ungated by triggers.
         // `compact_wal_no_prune` takes NO index lock and no-ops when
@@ -208,12 +250,8 @@ async fn run(index: Arc<TextIndex>, cfg: SnapshotSchedulerConfig, mode: Snapshot
             continue;
         }
 
-        let wal_bytes = index
-            .wal_stats()
-            .map(|s| s.total_bytes)
-            .unwrap_or(0);
-        let time_fired = cfg.time_trigger_enabled()
-            && last_snapshot.elapsed() >= cfg.interval;
+        let wal_bytes = index.wal_stats().map(|s| s.total_bytes).unwrap_or(0);
+        let time_fired = cfg.time_trigger_enabled() && last_snapshot.elapsed() >= cfg.interval;
         // Growth-based size trigger: how many bytes have been
         // appended since the last snapshot. Saturating sub because
         // compact may have shrunk the WAL.
@@ -232,6 +270,27 @@ async fn run(index: Arc<TextIndex>, cfg: SnapshotSchedulerConfig, mode: Snapshot
                 tracing::info!("follower snapshot skipped (cursor seq 0, not caught up)");
                 continue;
             }
+        }
+
+        // Memory admission (design 0015 Phase 3): defer when headroom
+        // can't absorb the estimated snapshot peak, and retry no sooner
+        // than `retry_interval`. While deferred, /healthz/memory reports
+        // the limit that would admit the snapshot.
+        if let Some(budget) = &hooks.budget {
+            if retry_not_before.is_some_and(|at| Instant::now() < at) {
+                continue;
+            }
+            let b = Arc::clone(budget);
+            let admission = tokio::task::spawn_blocking(move || b.check_periodic())
+                .await
+                .unwrap_or(nebula_resource::Admission::Admit(
+                    nebula_resource::AdmitReason::NoReading,
+                ));
+            if !admission.admitted() {
+                retry_not_before = Some(Instant::now() + budget.config().retry_interval);
+                continue;
+            }
+            retry_not_before = None;
         }
 
         let reason = if size_fired && time_fired {
@@ -259,7 +318,12 @@ async fn run(index: Arc<TextIndex>, cfg: SnapshotSchedulerConfig, mode: Snapshot
         // Snapshot + compact are synchronous and touch disk. Move
         // them to the blocking pool so the tokio runtime stays free
         // to serve requests in the meantime.
+        let budget = hooks.budget.clone();
         let outcome = tokio::task::spawn_blocking(move || {
+            // Measure this snapshot's memory peak for the next
+            // admission check. Dropped without `finish` on error, so a
+            // failed snapshot doesn't overwrite the estimate.
+            let tracker = budget.as_ref().map(|b| b.track_peak());
             let snap = match follower_seq {
                 // Follower: stamp the snapshot with the leader-WAL seq
                 // we've applied and write it to the configured (shared)
@@ -281,6 +345,9 @@ async fn run(index: Arc<TextIndex>, cfg: SnapshotSchedulerConfig, mode: Snapshot
                     // recovery rather than dropping a record.
                     let own_seq_before = idx.own_wal_seq()?;
                     let snap = idx.snapshot_to(&dir, seg)?;
+                    if let Some(t) = tracker {
+                        t.finish();
+                    }
                     // Prune our own old snapshots (we own the shared dir).
                     let _ = idx.prune_snapshots()?;
                     // Compact our OWN local WAL now that it's persisted
@@ -291,11 +358,7 @@ async fn run(index: Arc<TextIndex>, cfg: SnapshotSchedulerConfig, mode: Snapshot
                     if let Some(own_seq) = own_seq_before {
                         let removed = idx.compact_own_wal_to(own_seq)?;
                         if removed > 0 {
-                            tracing::info!(
-                                removed,
-                                own_seq,
-                                "follower compacted its own WAL"
-                            );
+                            tracing::info!(removed, own_seq, "follower compacted its own WAL");
                         }
                     }
                     snap
@@ -304,6 +367,9 @@ async fn run(index: Arc<TextIndex>, cfg: SnapshotSchedulerConfig, mode: Snapshot
                 // also prunes). Unchanged historical behavior.
                 None => {
                     let snap = idx.snapshot()?;
+                    if let Some(t) = tracker {
+                        t.finish();
+                    }
                     let _ = if compact { idx.compact_wal()? } else { 0 };
                     snap
                 }
@@ -329,6 +395,11 @@ async fn run(index: Arc<TextIndex>, cfg: SnapshotSchedulerConfig, mode: Snapshot
                     .wal_stats()
                     .map(|s| s.total_bytes)
                     .unwrap_or(wal_bytes_at_last_snapshot);
+                // Hand the snapshot's serialization buffers back to the
+                // OS now rather than at the next 15-min trim tick.
+                if let Some(release) = &hooks.release {
+                    release.release_now("snapshot_completed");
+                }
             }
             Ok(Err(e)) => {
                 tracing::error!(error = %e, "snapshot scheduler failed");
@@ -440,7 +511,10 @@ mod tests {
         tokio::time::sleep(Duration::from_millis(200)).await;
         handle.abort();
 
-        assert!(count_snapshots(shared.path()) >= 1, "follower should snapshot");
+        assert!(
+            count_snapshots(shared.path()) >= 1,
+            "follower should snapshot"
+        );
         let header = idx.latest_snapshot_header().expect("snapshot header");
         assert_eq!(header.wal_seq_at_snapshot, 7, "stamped with cursor seg");
     }
@@ -467,6 +541,172 @@ mod tests {
         handle.abort();
 
         assert_eq!(count_snapshots(shared.path()), 0, "no seq-0 snapshot");
+    }
+
+    const GIB: u64 = 1024 * 1024 * 1024;
+
+    /// Sampler whose reading the test changes mid-run.
+    struct Scripted(parking_lot::Mutex<nebula_resource::MemoryReading>);
+    impl nebula_resource::MemorySampler for Scripted {
+        fn sample(&self) -> nebula_resource::MemoryReading {
+            *self.0.lock()
+        }
+    }
+    fn scripted(current: u64, limit: u64) -> Arc<Scripted> {
+        Arc::new(Scripted(parking_lot::Mutex::new(
+            nebula_resource::MemoryReading {
+                current: Some(current),
+                limit: Some(limit),
+            },
+        )))
+    }
+
+    fn budget(
+        sampler: Arc<Scripted>,
+        enabled: bool,
+        retry: Duration,
+    ) -> Arc<nebula_resource::MemoryBudget> {
+        Arc::new(nebula_resource::MemoryBudget::new(
+            nebula_resource::BudgetConfig {
+                admission_enabled: enabled,
+                retry_interval: retry,
+                peak_sample_interval: Duration::from_millis(5),
+                ..Default::default()
+            },
+            sampler,
+        ))
+    }
+
+    fn counting_release() -> (
+        Arc<crate::memory_profile::MemoryRelease>,
+        Arc<std::sync::atomic::AtomicU64>,
+    ) {
+        let n = Arc::new(std::sync::atomic::AtomicU64::new(0));
+        let n2 = Arc::clone(&n);
+        let release = crate::memory_profile::MemoryRelease::with_trim(
+            Some(Arc::new(move || {
+                n2.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            })),
+            None,
+        );
+        (Arc::new(release), n)
+    }
+
+    /// Tight headroom defers the periodic snapshot and retries at the
+    /// backoff pace, not every poll; once the limit is raised the
+    /// snapshot runs, the deferral clears, and a trim follows.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn standalone_snapshot_deferred_until_headroom_then_trims() {
+        let data = tempfile::tempdir().unwrap();
+        let snaps = tempfile::tempdir().unwrap();
+        let idx = persistent_index(data.path(), snaps.path());
+        idx.upsert_text("docs", "a", "x", serde_json::json!({}))
+            .await
+            .unwrap();
+
+        // 50 GiB used of 60: seed estimate 30 GiB x 1.2 = 36 > 10.
+        let sampler = scripted(50 * GIB, 60 * GIB);
+        let b = budget(Arc::clone(&sampler), true, Duration::from_millis(100));
+        let (release, trims) = counting_release();
+        let cfg = SnapshotSchedulerConfig {
+            poll_interval: Duration::from_millis(10),
+            ..fast_cfg()
+        };
+        let handle = spawn_with_hooks(
+            Arc::clone(&idx),
+            cfg,
+            SnapshotMode::Standalone,
+            SnapshotHooks {
+                budget: Some(Arc::clone(&b)),
+                release: Some(release),
+            },
+        );
+        tokio::time::sleep(Duration::from_millis(350)).await;
+        assert_eq!(count_snapshots(snaps.path()), 0, "deferred, not taken");
+        assert!(b.is_deferred());
+        let deferrals = b.deferred_total();
+        // ~350ms / 100ms retry => 3-4 checks; polling every 10ms with
+        // no backoff would be ~35.
+        assert!(
+            (2..=6).contains(&deferrals),
+            "retry should back off, got {deferrals} deferrals"
+        );
+        assert_eq!(trims.load(std::sync::atomic::Ordering::SeqCst), 0);
+
+        // The controller raises the limit in place.
+        *sampler.0.lock() = nebula_resource::MemoryReading {
+            current: Some(50 * GIB),
+            limit: Some(100 * GIB),
+        };
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        handle.abort();
+
+        assert!(count_snapshots(snaps.path()) >= 1, "admitted after resize");
+        assert!(!b.is_deferred());
+        assert_eq!(
+            b.estimate(b.reading()).unwrap().source,
+            nebula_resource::EstimateSource::Observed,
+            "the completed snapshot's peak replaces the seed"
+        );
+        assert!(
+            trims.load(std::sync::atomic::Ordering::SeqCst) >= 1,
+            "trim after snapshot"
+        );
+    }
+
+    /// `NEBULA_SNAPSHOT_MEMORY_ADMISSION=false` keeps today's behaviour:
+    /// the snapshot runs however short the headroom.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn admission_off_snapshots_despite_tight_headroom() {
+        let data = tempfile::tempdir().unwrap();
+        let snaps = tempfile::tempdir().unwrap();
+        let idx = persistent_index(data.path(), snaps.path());
+        idx.upsert_text("docs", "a", "x", serde_json::json!({}))
+            .await
+            .unwrap();
+        let b = budget(scripted(59 * GIB, 60 * GIB), false, Duration::from_secs(60));
+        let handle = spawn_with_hooks(
+            Arc::clone(&idx),
+            fast_cfg(),
+            SnapshotMode::Standalone,
+            SnapshotHooks {
+                budget: Some(Arc::clone(&b)),
+                release: None,
+            },
+        );
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        handle.abort();
+        assert!(count_snapshots(snaps.path()) >= 1);
+        assert_eq!(b.deferred_total(), 0);
+    }
+
+    /// A follower defers its snapshot the same way (it owns snapshotting
+    /// in the offload topology, so it is the pod that would OOM).
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn follower_snapshot_is_also_admission_checked() {
+        let data = tempfile::tempdir().unwrap();
+        let shared = tempfile::tempdir().unwrap();
+        let idx = persistent_index(data.path(), shared.path());
+        idx.upsert_text("docs", "a", "x", serde_json::json!({}))
+            .await
+            .unwrap();
+        let cursor = Arc::new(FollowerCursor::default());
+        cursor.store(7, 0);
+        let b = budget(scripted(50 * GIB, 60 * GIB), true, Duration::from_secs(60));
+        let handle = spawn_with_hooks(
+            Arc::clone(&idx),
+            fast_cfg(),
+            SnapshotMode::FollowerSnapshot { cursor },
+            SnapshotHooks {
+                budget: Some(Arc::clone(&b)),
+                release: None,
+            },
+        );
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        handle.abort();
+        assert_eq!(count_snapshots(shared.path()), 0);
+        assert!(b.is_deferred());
+        assert_eq!(b.deferred_total(), 1, "60s backoff: one check in 200ms");
     }
 
     /// A `LeaderCompactOnly` run NEVER writes a new snapshot, but DOES

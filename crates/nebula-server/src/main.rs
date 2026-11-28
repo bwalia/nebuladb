@@ -223,9 +223,7 @@ async fn async_main(workers: usize) -> Result<(), Box<dyn std::error::Error>> {
                 .to_ascii_lowercase()
                 .as_str()
             {
-                "x-api-key" | "x_api_key" | "gateway" => {
-                    nebula_embed::OpenAiAuthStyle::XApiKey
-                }
+                "x-api-key" | "x_api_key" | "gateway" => nebula_embed::OpenAiAuthStyle::XApiKey,
                 _ => nebula_embed::OpenAiAuthStyle::Bearer,
             };
             let cfg = OpenAiEmbedderConfig {
@@ -374,6 +372,30 @@ async fn async_main(workers: usize) -> Result<(), Box<dyn std::error::Error>> {
     }
     let _memory_trimmer =
         nebula_server::memory_profile::spawn_trimmer(Arc::clone(&index), &memory_cfg);
+    // Release right after big jobs (design 0015 Phase 3): trim as soon
+    // as a snapshot completes or bulk ingest goes idle, instead of
+    // waiting for the 15-min tick. Off when trimming is off
+    // (NEBULA_MEMORY_TRIM_SECS=0 or the `fast` profile).
+    let memory_release = Arc::new(nebula_server::memory_profile::MemoryRelease::for_index(
+        Arc::clone(&index),
+        &memory_cfg,
+    ));
+    let _bulk_idle_watcher = memory_release.spawn_bulk_idle_watcher();
+    // Snapshot memory admission (design 0015 Phase 3): defer periodic
+    // snapshots that the cgroup can't absorb, and advertise the limit
+    // that would admit them on /healthz/memory.
+    let memory_budget = Arc::new(nebula_resource::MemoryBudget::from_env());
+    {
+        let c = memory_budget.config();
+        tracing::info!(
+            admission = c.admission_enabled,
+            margin = c.headroom_margin,
+            seed_fraction = c.seed_fraction,
+            retry_secs = c.retry_interval.as_secs(),
+            release_after_jobs = memory_release.enabled(),
+            "memory budget configured"
+        );
+    }
 
     // Raft bootstrap: opt-in via NEBULA_RAFT_PEERS. When set, this
     // node joins (or starts) a Raft cluster and the gRPC raft transport
@@ -484,10 +506,14 @@ async fn async_main(workers: usize) -> Result<(), Box<dyn std::error::Error>> {
     let snapshot_handle = if raft_handle.is_some() {
         None
     } else {
-        Some(snapshot_scheduler::spawn(
+        Some(snapshot_scheduler::spawn_with_hooks(
             Arc::clone(&index),
             snapshot_cfg,
             snapshot_mode,
+            snapshot_scheduler::SnapshotHooks {
+                budget: Some(Arc::clone(&memory_budget)),
+                release: Some(Arc::clone(&memory_release)),
+            },
         ))
     };
 
@@ -844,7 +870,9 @@ async fn async_main(workers: usize) -> Result<(), Box<dyn std::error::Error>> {
     .with_log_bus(Arc::clone(&log_bus))
     .with_snapshot_scheduler_enabled(snapshot_scheduler_enabled)
     .with_durability_cache(Arc::clone(&durability_cache))
-    .with_resource_manager(Arc::clone(&resource_manager));
+    .with_resource_manager(Arc::clone(&resource_manager))
+    .with_memory_budget(Arc::clone(&memory_budget))
+    .with_memory_release(Arc::clone(&memory_release));
     if let Some(fc) = follower_cursor.as_ref() {
         state = state.with_follower_cursor(Arc::clone(fc));
     }
@@ -1123,7 +1151,9 @@ async fn async_main(workers: usize) -> Result<(), Box<dyn std::error::Error>> {
             );
             // Durable mirroring (replica WAL + persisted per-peer cursor)
             // whenever this node is persistent — see cross_region docs.
-            let state_dir = std::env::var("NEBULA_DATA_DIR").ok().map(std::path::PathBuf::from);
+            let state_dir = std::env::var("NEBULA_DATA_DIR")
+                .ok()
+                .map(std::path::PathBuf::from);
             nebula_grpc::cross_region::spawn_all(
                 peers,
                 Arc::clone(&grpc_index),
@@ -1420,7 +1450,10 @@ fn internal_rate_tier() -> Option<nebula_server::ratelimit::InternalTier> {
         return None;
     }
     let num = |var: &str, dflt: f64| {
-        std::env::var(var).ok().and_then(|s| s.parse().ok()).unwrap_or(dflt)
+        std::env::var(var)
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(dflt)
     };
     Some(nebula_server::ratelimit::InternalTier {
         prefix,
@@ -1458,14 +1491,26 @@ fn failover_embedder(
     if primaries.is_empty() && fallbacks.is_empty() {
         return Ok(None);
     }
-    let primaries = if primaries.is_empty() { vec![base.base_url.clone()] } else { primaries };
-    let build = |url: &str, cfg: OpenAiEmbedderConfig| -> nebula_embed::Result<(String, Arc<dyn Embedder>)> {
-        let e: Arc<dyn Embedder> = Arc::new(OpenAiEmbedder::new(OpenAiEmbedderConfig { base_url: url.to_string(), ..cfg })?);
+    let primaries = if primaries.is_empty() {
+        vec![base.base_url.clone()]
+    } else {
+        primaries
+    };
+    let build = |url: &str,
+                 cfg: OpenAiEmbedderConfig|
+     -> nebula_embed::Result<(String, Arc<dyn Embedder>)> {
+        let e: Arc<dyn Embedder> = Arc::new(OpenAiEmbedder::new(OpenAiEmbedderConfig {
+            base_url: url.to_string(),
+            ..cfg
+        })?);
         Ok((url.to_string(), e))
     };
     // Shorter timeout per endpoint: a hung instance should hand the
     // request on, not eat the caller's whole budget.
-    let per_endpoint = OpenAiEmbedderConfig { timeout: Duration::from_secs(10), ..base.clone() };
+    let per_endpoint = OpenAiEmbedderConfig {
+        timeout: Duration::from_secs(10),
+        ..base.clone()
+    };
     let p = primaries
         .iter()
         .map(|u| build(u, per_endpoint.clone()))
@@ -1482,9 +1527,17 @@ fn failover_embedder(
     let fb_key = std::env::var("NEBULA_EMBED_FALLBACK_API_KEY")
         .ok()
         .filter(|s| !s.is_empty())
-        .or_else(|| std::env::var("NEBULA_LLM_OLLAMA_TOKEN").ok().filter(|s| !s.is_empty()))
+        .or_else(|| {
+            std::env::var("NEBULA_LLM_OLLAMA_TOKEN")
+                .ok()
+                .filter(|s| !s.is_empty())
+        })
         .or_else(|| base.api_key.clone());
-    let fb_cfg = OpenAiEmbedderConfig { api_key: fb_key, auth_style: fb_auth, ..base.clone() };
+    let fb_cfg = OpenAiEmbedderConfig {
+        api_key: fb_key,
+        auth_style: fb_auth,
+        ..base.clone()
+    };
     let f = fallbacks
         .iter()
         .map(|u| build(u, fb_cfg.clone()))

@@ -4,6 +4,7 @@
 //! index, shape the response. Business logic lives in `nebula-index`.
 
 use std::convert::Infallible;
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::{
@@ -91,7 +92,10 @@ pub fn build_router(state: AppState) -> Router {
         .route("/ai/sql", post(crate::ai::routes::ai_nl_sql))
         .route("/ai/traces", get(crate::ai::routes::ai_traces_list))
         .route("/ai/traces/:id", get(crate::ai::routes::ai_trace_get))
-        .route("/ai/security/seed", post(crate::ai::routes::ai_security_seed))
+        .route(
+            "/ai/security/seed",
+            post(crate::ai::routes::ai_security_seed),
+        )
         .route("/ai/tenant/seed", post(crate::ai::routes::ai_tenant_seed))
         .route("/rag/answer", post(rag_answer))
         .route("/query", post(sql_query))
@@ -143,12 +147,19 @@ pub fn build_router(state: AppState) -> Router {
         )
         // Secure agent demo (identity-bound sessions + guard rails)
         .route("/agent/me", get(crate::secure_agent::agent_me))
-        .route("/agent/sessions", post(crate::secure_agent::agent_create_session))
+        .route(
+            "/agent/sessions",
+            post(crate::secure_agent::agent_create_session),
+        )
         .route(
             "/agent/sessions/:id",
-            get(crate::secure_agent::agent_get_session).delete(crate::secure_agent::agent_delete_session),
+            get(crate::secure_agent::agent_get_session)
+                .delete(crate::secure_agent::agent_delete_session),
         )
-        .route("/agent/sessions/:id/messages", post(crate::secure_agent::agent_message))
+        .route(
+            "/agent/sessions/:id/messages",
+            post(crate::secure_agent::agent_message),
+        )
         .route("/agent/selftest", post(crate::secure_agent::agent_selftest))
         // Workstation AI Shop catalogue / stock SOT / chat history
         .route("/shop/status", get(crate::shop_catalog::shop_status))
@@ -160,10 +171,7 @@ pub fn build_router(state: AppState) -> Router {
             "/shop/products/search",
             get(crate::shop_catalog::shop_search_products),
         )
-        .route(
-            "/shop/stock",
-            post(crate::shop_catalog::shop_upsert_stock),
-        )
+        .route("/shop/stock", post(crate::shop_catalog::shop_upsert_stock))
         .route(
             "/shop/feasibility",
             post(crate::shop_catalog::shop_feasibility),
@@ -185,8 +193,14 @@ pub fn build_router(state: AppState) -> Router {
         .route("/admin/bucket/:bucket/import", post(admin_import_bucket))
         .route("/admin/bucket/:bucket/home-region", get(admin_home_region))
         .route("/admin/embed", get(admin_embed_status))
-        .route("/admin/embed/migrate", get(admin_embed_migrate_status).post(admin_embed_migrate_start))
-        .route("/admin/embed/migrate/cancel", post(admin_embed_migrate_cancel))
+        .route(
+            "/admin/embed/migrate",
+            get(admin_embed_migrate_status).post(admin_embed_migrate_start),
+        )
+        .route(
+            "/admin/embed/migrate/cancel",
+            post(admin_embed_migrate_cancel),
+        )
         .route(
             "/admin/backup",
             post(crate::backup_routes::admin_backup_start),
@@ -275,6 +289,13 @@ pub fn build_router(state: AppState) -> Router {
             state.clone(),
             crate::middleware::guard_writes_under_disk_pressure,
         ))
+        // Memory-critical ingest backpressure (design 0015 Phase 3):
+        // 429 + Retry-After on upserts, never on reads. Also notes bulk
+        // requests for the bulk-idle memory trim.
+        .route_layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::middleware::guard_ingest_under_memory_pressure,
+        ))
         .route_layer(axum::middleware::from_fn_with_state(
             state.clone(),
             crate::middleware::guard_wrong_home_region,
@@ -304,6 +325,11 @@ pub fn build_router(state: AppState) -> Router {
         // /api/v1 so NEBULA_API_KEYS / JWT do not 401 the catch-up gate
         // (design 0009). Exposes only cursors, not document bodies.
         .route("/healthz/wal-tip", get(healthz_wal_tip))
+        // Memory budget (design 0015 Phase 3): usage, limit, snapshot
+        // admission state and `wants_limit_bytes`, the one field an
+        // in-place-resize controller needs. Unauthenticated like the
+        // other /healthz probes; exposes only byte counts.
+        .route("/healthz/memory", get(healthz_memory))
         .route("/metrics", get(metrics_handler))
         .nest("/api/v1", api)
         .layer(RequestBodyLimitLayer::new(limit))
@@ -420,6 +446,7 @@ async fn metrics_handler(
 
     render_durability_metrics(&mut body, &s);
     render_memory_metrics(&mut body);
+    render_memory_budget_metrics(&mut body, &s);
     render_reliability_metrics(&mut body, &s);
     render_backup_job_metrics(&mut body, &s);
 
@@ -633,6 +660,68 @@ fn render_memory_metrics(body: &mut String) {
         );
         let _ = writeln!(body, "# TYPE nebula_memory_limit_bytes gauge");
         let _ = writeln!(body, "nebula_memory_limit_bytes {l}");
+    }
+}
+
+/// The `/healthz/memory` body from one fresh cgroup reading plus the
+/// resource manager's pressure level and mode.
+fn memory_status(
+    s: &AppState,
+    reading: nebula_resource::MemoryReading,
+) -> nebula_resource::MemoryStatus {
+    s.memory_budget.status(
+        reading,
+        s.resource.memory_level(),
+        s.resource.mode(),
+        s.resource.thresholds().memory_high_exit,
+    )
+}
+
+/// `GET /healthz/memory` (design 0015 Phase 3). Always 200; the body is
+/// [`nebula_resource::MemoryStatus`]. An external controller raises the
+/// pod's memory limit in place to `wants_limit_bytes` when it is
+/// non-null.
+async fn healthz_memory(State(s): State<AppState>) -> Json<nebula_resource::MemoryStatus> {
+    let budget = Arc::clone(&s.memory_budget);
+    let reading = tokio::task::spawn_blocking(move || budget.reading())
+        .await
+        .unwrap_or_default();
+    Json(memory_status(&s, reading))
+}
+
+/// Snapshot-admission gauges (design 0015 Phase 3). Two small cgroup
+/// file reads, same cost as `render_memory_metrics`.
+fn render_memory_budget_metrics(body: &mut String, s: &AppState) {
+    use std::fmt::Write as _;
+    let st = memory_status(s, s.memory_budget.reading());
+    let _ = writeln!(body, "# HELP nebula_memory_wants_limit_bytes Memory limit that would admit the deferred snapshot or relieve high memory pressure; 0 when the current limit is enough");
+    let _ = writeln!(body, "# TYPE nebula_memory_wants_limit_bytes gauge");
+    let _ = writeln!(
+        body,
+        "nebula_memory_wants_limit_bytes {}",
+        st.wants_limit_bytes.unwrap_or(0)
+    );
+    let _ = writeln!(body, "# HELP nebula_snapshot_deferred_total Periodic snapshot admission checks that deferred the snapshot for lack of memory headroom");
+    let _ = writeln!(body, "# TYPE nebula_snapshot_deferred_total counter");
+    let _ = writeln!(
+        body,
+        "nebula_snapshot_deferred_total {}",
+        st.snapshot_deferred_total
+    );
+    let _ = writeln!(
+        body,
+        "# HELP nebula_snapshot_deferred 1 while a periodic snapshot is deferred for lack of memory headroom"
+    );
+    let _ = writeln!(body, "# TYPE nebula_snapshot_deferred gauge");
+    let _ = writeln!(
+        body,
+        "nebula_snapshot_deferred {}",
+        u8::from(st.deferred_snapshot)
+    );
+    if let Some(est) = st.snapshot_peak_estimate_bytes {
+        let _ = writeln!(body, "# HELP nebula_snapshot_peak_estimate_bytes Estimated extra memory a snapshot needs (last observed peak, else seed fraction of usage)");
+        let _ = writeln!(body, "# TYPE nebula_snapshot_peak_estimate_bytes gauge");
+        let _ = writeln!(body, "nebula_snapshot_peak_estimate_bytes {est}");
     }
 }
 
@@ -1121,12 +1210,8 @@ async fn vector_search(
             s.index.dim()
         )));
     }
-    let unified = nebula_search::SearchRequest::from_legacy_vector(
-        req.vector,
-        top_k,
-        req.bucket,
-        req.ef,
-    );
+    let unified =
+        nebula_search::SearchRequest::from_legacy_vector(req.vector, top_k, req.bucket, req.ef);
     let resp = crate::search_routes::run_unified_search(&s, unified, &headers).await?;
     s.metrics.inc_vector_search();
     Ok(Json(SearchResponse {
@@ -1238,7 +1323,11 @@ const RAG_MAX_CONTEXT_CHARS: usize = 64_000;
 
 impl RagRequest {
     fn validate_grounding(&self) -> Result<(), ApiError> {
-        if self.system.as_ref().is_some_and(|s| s.chars().count() > RAG_MAX_SYSTEM_CHARS) {
+        if self
+            .system
+            .as_ref()
+            .is_some_and(|s| s.chars().count() > RAG_MAX_SYSTEM_CHARS)
+        {
             return Err(ApiError::BadRequest(format!(
                 "system exceeds {RAG_MAX_SYSTEM_CHARS} chars"
             )));
@@ -1378,11 +1467,22 @@ async fn ai_rag(
     let history: Vec<HistoryTurn<'_>> = req
         .history
         .iter()
-        .map(|t| HistoryTurn { role: &t.role, content: &t.content })
+        .map(|t| HistoryTurn {
+            role: &t.role,
+            content: &t.content,
+        })
         .collect();
     let prompt = build_grounded_prompt(&req.query, &snippets, req.system.as_deref(), &history);
     let mut rex = ex.map(|ex| {
-        RagExplain::new(ex, &prompt, snippets.len(), prompt_started.elapsed(), s.llm.model(), &req.query, started)
+        RagExplain::new(
+            ex,
+            &prompt,
+            snippets.len(),
+            prompt_started.elapsed(),
+            s.llm.model(),
+            &req.query,
+            started,
+        )
     });
 
     let wants_stream = req.stream || qs.stream.unwrap_or(false);
@@ -1467,7 +1567,12 @@ impl RagExplain {
         started: std::time::Instant,
     ) -> Self {
         let system = prompt.system.as_deref();
-        ex.stages.push(ix::prompt_stage(system, &prompt.user, snippets, prompt_took));
+        ex.stages.push(ix::prompt_stage(
+            system,
+            &prompt.user,
+            snippets,
+            prompt_took,
+        ));
         ex.prompt = Some(ix::prompt_text(system, &prompt.user));
         Self {
             ex,
@@ -1545,9 +1650,14 @@ fn rag_sse_response(
     // ending) emits the `explain` frame, exactly once, before `done`.
     let explain = std::sync::Arc::new(parking_lot::Mutex::new(explain));
     let explain_frame = |slot: &parking_lot::Mutex<Option<RagExplain>>| {
-        slot.lock()
-            .take()
-            .map(|r| Ok::<_, Infallible>(Event::default().event("explain").json_data(r.finish()).unwrap()))
+        slot.lock().take().map(|r| {
+            Ok::<_, Infallible>(
+                Event::default()
+                    .event("explain")
+                    .json_data(r.finish())
+                    .unwrap(),
+            )
+        })
     };
 
     let slot = std::sync::Arc::clone(&explain);
@@ -1706,7 +1816,11 @@ async fn retrieve_grounding(
                     "Expanded the question into {} variant{}: {}.",
                     variants.len(),
                     if variants.len() == 1 { "" } else { "s" },
-                    variants.iter().map(|v| format!("'{v}'")).collect::<Vec<_>>().join(", ")
+                    variants
+                        .iter()
+                        .map(|v| format!("'{v}'"))
+                        .collect::<Vec<_>>()
+                        .join(", ")
                 ),
             )
             .rows(Some(1), Some(variants.len()))
@@ -1886,10 +2000,17 @@ async fn retrieve_grounding(
                 )
                 .rows(Some(before.len()), Some(reordered.len()))
                 .took(started.elapsed())
-                .attr("order_before", before.iter().take(20).cloned().collect::<Vec<_>>())
+                .attr(
+                    "order_before",
+                    before.iter().take(20).cloned().collect::<Vec<_>>(),
+                )
                 .attr(
                     "order_after",
-                    reordered.iter().take(20).map(|h| h.id.clone()).collect::<Vec<_>>(),
+                    reordered
+                        .iter()
+                        .take(20)
+                        .map(|h| h.id.clone())
+                        .collect::<Vec<_>>(),
                 ),
             );
             ex.notes.push(ix::Note::info(
@@ -1902,8 +2023,12 @@ async fn retrieve_grounding(
         merged.truncate(top_k);
         if let (Some(ex), true) = (ex.as_deref_mut(), before > merged.len()) {
             ex.stages.push(
-                Stage::new("limit", "Limit", format!("Kept the best {top_k} of {before} candidates."))
-                    .rows(Some(before), Some(merged.len())),
+                Stage::new(
+                    "limit",
+                    "Limit",
+                    format!("Kept the best {top_k} of {before} candidates."),
+                )
+                .rows(Some(before), Some(merged.len())),
             );
         }
         merged
@@ -1956,7 +2081,15 @@ async fn rag_answer(
     let snippets: Vec<&str> = hits.iter().map(|h| h.text.as_str()).collect();
     let prompt = build_rag_prompt(&req.query, &snippets);
     let mut rex = ex.map(|ex| {
-        RagExplain::new(ex, &prompt, snippets.len(), prompt_started.elapsed(), s.llm.model(), &req.query, started)
+        RagExplain::new(
+            ex,
+            &prompt,
+            snippets.len(),
+            prompt_started.elapsed(),
+            s.llm.model(),
+            &req.query,
+            started,
+        )
     });
     if let Some(r) = rex.as_mut() {
         r.llm_started = std::time::Instant::now();
@@ -2236,10 +2369,22 @@ async fn admin_snapshot(
     // handler queued behind it. The background snapshot scheduler
     // already wraps the same call in `spawn_blocking`; do the same
     // for the admin-triggered path.
+    //
+    // Manual snapshots always run (an operator asked for it), but warn
+    // when headroom is short of the estimated peak, and measure the
+    // peak so the periodic admission check learns from it.
     let idx = s.index.clone();
-    let out = tokio::task::spawn_blocking(move || idx.snapshot())
-        .await
-        .map_err(|e| ApiError::Internal(format!("snapshot task panicked: {e}")))??;
+    let budget = Arc::clone(&s.memory_budget);
+    let out = tokio::task::spawn_blocking(move || {
+        let _ = budget.check_manual();
+        let tracker = budget.track_peak();
+        let out = idx.snapshot()?;
+        tracker.finish();
+        Ok::<_, nebula_index::IndexError>(out)
+    })
+    .await
+    .map_err(|e| ApiError::Internal(format!("snapshot task panicked: {e}")))??;
+    s.memory_release.release_now("admin_snapshot_completed");
     Ok(Json(out))
 }
 
@@ -2873,12 +3018,7 @@ async fn admin_embed_migrate_start(
     let idx = std::sync::Arc::clone(&s.index);
     let hub = s.embed_migrate.clone();
     let status = tokio::task::spawn_blocking(move || {
-        hub.start_dump(
-            &idx,
-            body.target_model,
-            body.target_dim,
-            body.buckets,
-        )
+        hub.start_dump(&idx, body.target_model, body.target_dim, body.buckets)
     })
     .await
     .map_err(|e| ApiError::Internal(format!("embed migrate task: {e}")))?

@@ -89,7 +89,7 @@ impl Prober {
 /// cgroup v2 first, v1 fallback — the same sources the `/metrics`
 /// memory gauges read. A v2 `memory.max` of the literal `max` means
 /// unlimited and yields `None`.
-fn read_cgroup_memory() -> (Option<u64>, Option<u64>) {
+pub(crate) fn read_cgroup_memory() -> (Option<u64>, Option<u64>) {
     let read_u64 =
         |p: &str| -> Option<u64> { std::fs::read_to_string(p).ok()?.trim().parse::<u64>().ok() };
     let current = read_u64("/sys/fs/cgroup/memory.current")
