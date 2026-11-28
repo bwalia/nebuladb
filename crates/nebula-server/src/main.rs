@@ -349,6 +349,18 @@ async fn async_main(workers: usize) -> Result<(), Box<dyn std::error::Error>> {
         )?),
     };
 
+    // Design 0015: when every embedding endpoint is down, answer text
+    // searches lexical-only (BM25) instead of failing them. Queries
+    // only — ingest still errors. On by default;
+    // NEBULA_SEARCH_LEXICAL_FALLBACK=false restores the old behaviour.
+    let lexical_fallback = nebula_server::state::lexical_fallback_enabled(
+        std::env::var(nebula_server::state::LEXICAL_FALLBACK_ENV)
+            .ok()
+            .as_deref(),
+    );
+    index.set_lexical_fallback(lexical_fallback);
+    tracing::info!(enabled = lexical_fallback, "search lexical fallback");
+
     // Recovery builds the index by repeated insertion, leaving slack
     // in every adjacency/posting list; trim it while the boot listener
     // is still answering 503, so it costs no serving time.

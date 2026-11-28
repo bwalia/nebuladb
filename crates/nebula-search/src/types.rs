@@ -249,6 +249,11 @@ pub struct SearchResponse {
     pub warnings: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capability_id: Option<String>,
+    /// Set when the response is less than a full search — e.g.
+    /// `lexical_only` when the query could not be embedded and BM25
+    /// answered alone (design 0015).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub degraded: Option<nebula_index::Degraded>,
 }
 
 impl SearchResponse {

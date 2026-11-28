@@ -12,7 +12,10 @@
 
 pub mod durability;
 pub mod explain;
+mod fallback;
 mod search_run;
+
+pub use fallback::{Degraded, SearchOutcome};
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -432,6 +435,8 @@ pub struct TextIndex {
     /// (design 0007 §4). When unset, behavior is identical to the
     /// historical `data_dir/snapshots` layout.
     snapshot_dir: Option<PathBuf>,
+    /// Query-time lexical fallback switch + counters (design 0015).
+    lexical_fallback: fallback::LexicalFallback,
 }
 
 impl TextIndex {
@@ -442,6 +447,7 @@ impl TextIndex {
             embedder,
             hnsw,
             len_cache: std::sync::atomic::AtomicUsize::new(0),
+            lexical_fallback: fallback::LexicalFallback::default(),
             inner: RwLock::new(Inner {
                 docs: AHashMap::new(),
                 by_bucket: AHashMap::new(),
@@ -617,6 +623,7 @@ impl TextIndex {
             embedder,
             hnsw,
             len_cache: std::sync::atomic::AtomicUsize::new(0),
+            lexical_fallback: fallback::LexicalFallback::default(),
             inner: RwLock::new(inner),
             wal: Some(Arc::clone(&wal)),
             replica_wal: Some(Arc::clone(&replica_wal)),
@@ -1935,7 +1942,7 @@ impl TextIndex {
     /// sense to the vector `score` (a distance). Callers that mix the
     /// two must normalize; [`Self::search_vector_hybrid`] does.
     pub fn search_bm25(&self, query: &str, bucket: Option<&str>, k: usize) -> Vec<Hit> {
-        self.run_bm25(query, bucket, k).hits
+        self.run_bm25(query, bucket, k, None).hits
     }
 
     /// Hybrid retrieval: fuse dense (vector) and lexical (BM25) signals

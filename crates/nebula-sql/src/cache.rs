@@ -173,6 +173,7 @@ mod tests {
         QueryResult {
             took_ms: 1,
             rows: vec![],
+            degraded: None,
         }
     }
 
