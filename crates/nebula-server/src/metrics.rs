@@ -55,6 +55,7 @@ pub struct Metrics {
     pub rate_limited: AtomicU64,
     pub jwt_failures: AtomicU64,
     pub writes_rejected: AtomicU64,
+    pub ingest_throttled: AtomicU64,
     // Backup / restore (design 0002 §9). Hand-rolled like the rest —
     // duration is exposed as sum+count so dashboards can plot averages
     // without pulling in the prometheus crate for a full histogram.
@@ -112,12 +113,14 @@ impl Metrics {
     pub fn inc_lexical_fallback(&self, endpoint: FallbackEndpoint) {
         self.search_lexical_fallback[endpoint as usize].fetch_add(1, Ordering::Relaxed);
     }
+    pub fn inc_ingest_throttled(&self) {
+        self.ingest_throttled.fetch_add(1, Ordering::Relaxed);
+    }
 
     pub fn record_backup_ok(&self, duration: std::time::Duration, size_bytes: u64) {
         self.backup_attempts.fetch_add(1, Ordering::Relaxed);
         let ms = duration.as_millis() as u64;
-        self.backup_duration_sum_ms
-            .fetch_add(ms, Ordering::Relaxed);
+        self.backup_duration_sum_ms.fetch_add(ms, Ordering::Relaxed);
         self.backup_duration_count.fetch_add(1, Ordering::Relaxed);
         self.backup_last_size_bytes
             .store(size_bytes, Ordering::Relaxed);
@@ -237,6 +240,12 @@ impl Metrics {
         );
         write(
             &mut s,
+            "nebula_ingest_throttled_total",
+            "Ingest requests answered 429 because memory pressure is critical",
+            &self.ingest_throttled,
+        );
+        write(
+            &mut s,
             "nebula_backup_attempts_total",
             "Backup jobs started",
             &self.backup_attempts,
@@ -280,14 +289,18 @@ impl Metrics {
         let bak_n = self.backup_duration_count.load(Ordering::Relaxed);
         s.push_str("# HELP nebula_backup_duration_seconds Backup wall time (successful jobs)\n");
         s.push_str("# TYPE nebula_backup_duration_seconds summary\n");
-        s.push_str(&format!("nebula_backup_duration_seconds_sum {bak_sum:.3}\n"));
+        s.push_str(&format!(
+            "nebula_backup_duration_seconds_sum {bak_sum:.3}\n"
+        ));
         s.push_str(&format!("nebula_backup_duration_seconds_count {bak_n}\n"));
 
         let rst_sum = self.restore_duration_sum_ms.load(Ordering::Relaxed) as f64 / 1000.0;
         let rst_n = self.restore_duration_count.load(Ordering::Relaxed);
         s.push_str("# HELP nebula_restore_duration_seconds Restore wall time (successful jobs)\n");
         s.push_str("# TYPE nebula_restore_duration_seconds summary\n");
-        s.push_str(&format!("nebula_restore_duration_seconds_sum {rst_sum:.3}\n"));
+        s.push_str(&format!(
+            "nebula_restore_duration_seconds_sum {rst_sum:.3}\n"
+        ));
         s.push_str(&format!("nebula_restore_duration_seconds_count {rst_n}\n"));
 
         let write_gauge = |s: &mut String, name: &str, help: &str, v: u64| {

@@ -395,6 +395,14 @@ pub struct AppState {
     pub agent_sessions: Arc<crate::secure_agent::AgentSessions>,
     /// Embed model/dim migration job (dump → restart → drain).
     pub embed_migrate: crate::embed_migrate::EmbedMigrateHub,
+    /// Snapshot memory admission + the `/healthz/memory` "wants" hint
+    /// (design 0015 Phase 3). Shared with the snapshot scheduler so the
+    /// endpoint sees its deferral state. Defaults to the real cgroup
+    /// with env config; tests inject a scripted sampler.
+    pub memory_budget: Arc<nebula_resource::MemoryBudget>,
+    /// Immediate memory trims after snapshots and bulk-ingest bursts.
+    /// Disabled by default; `main.rs` wires the index-backed one.
+    pub memory_release: Arc<crate::memory_profile::MemoryRelease>,
 }
 
 /// State behind [`AppState::bucket_stats_cache`].
@@ -485,15 +493,31 @@ impl AppState {
             companies_house: crate::companies_house::CompaniesHouseClient::from_env(),
             agent_sessions: Arc::new(crate::secure_agent::AgentSessions::default()),
             embed_migrate: crate::embed_migrate::EmbedMigrateHub::new(
-                std::env::var("NEBULA_DATA_DIR").ok().map(std::path::PathBuf::from),
+                std::env::var("NEBULA_DATA_DIR")
+                    .ok()
+                    .map(std::path::PathBuf::from),
             ),
+            memory_budget: Arc::new(nebula_resource::MemoryBudget::from_env()),
+            memory_release: Arc::new(crate::memory_profile::MemoryRelease::disabled()),
         }
     }
 
-    pub fn with_embed_migrate(
+    /// Share the memory budget the snapshot scheduler uses.
+    pub fn with_memory_budget(mut self, budget: Arc<nebula_resource::MemoryBudget>) -> Self {
+        self.memory_budget = budget;
+        self
+    }
+
+    /// Share the post-job memory release trigger.
+    pub fn with_memory_release(
         mut self,
-        hub: crate::embed_migrate::EmbedMigrateHub,
+        release: Arc<crate::memory_profile::MemoryRelease>,
     ) -> Self {
+        self.memory_release = release;
+        self
+    }
+
+    pub fn with_embed_migrate(mut self, hub: crate::embed_migrate::EmbedMigrateHub) -> Self {
         self.embed_migrate = hub;
         self
     }

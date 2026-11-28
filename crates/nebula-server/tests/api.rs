@@ -1342,7 +1342,11 @@ async fn admin_buckets_reports_per_bucket_stats() {
     }
     // The first call answers at once from the bucket index (no keys
     // yet) and starts the background scan; keys show up on a later poll.
-    let get = || Request::get("/api/v1/admin/buckets").body(Body::empty()).unwrap();
+    let get = || {
+        Request::get("/api/v1/admin/buckets")
+            .body(Body::empty())
+            .unwrap()
+    };
     let res = app.clone().oneshot(get()).await.unwrap();
     assert_eq!(res.status(), StatusCode::OK);
     let body = body_string(res.into_body()).await;
@@ -1357,7 +1361,10 @@ async fn admin_buckets_reports_per_bucket_stats() {
         }
         tokio::time::sleep(std::time::Duration::from_millis(20)).await;
     }
-    assert!(body.contains("\"region\""), "metadata keys never arrived: {body}");
+    assert!(
+        body.contains("\"region\""),
+        "metadata keys never arrived: {body}"
+    );
 }
 
 // `/admin/buckets` never scans the corpus while a request waits
@@ -2921,4 +2928,308 @@ async fn one_bad_sample_does_not_gate_writes() {
         !mgr.writes_gated(),
         "one sample must not commit a transition"
     );
+}
+
+// -------------------------------------------------------------------------
+// Memory budget tests (design 0015 Phase 3)
+// -------------------------------------------------------------------------
+//
+// A scripted sampler stands in for the cgroup so the endpoint shape,
+// the wants hint and the ingest backpressure are exercised without a
+// real container.
+
+use nebula_resource::{BudgetConfig, MemoryBudget, MemoryReading, MemorySampler};
+
+const GIB: u64 = 1024 * 1024 * 1024;
+
+struct FixedMemory(MemoryReading);
+impl MemorySampler for FixedMemory {
+    fn sample(&self) -> MemoryReading {
+        self.0
+    }
+}
+
+fn budget_with(current: Option<u64>, limit: Option<u64>) -> Arc<MemoryBudget> {
+    Arc::new(MemoryBudget::new(
+        BudgetConfig::default(),
+        Arc::new(FixedMemory(MemoryReading {
+            current,
+            limit,
+            cgroup_current: current,
+        })),
+    ))
+}
+
+async fn get_json(app: axum::Router, uri: &str) -> serde_json::Value {
+    let res = app
+        .oneshot(Request::get(uri).body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK, "{uri}");
+    serde_json::from_str(&body_string(res.into_body()).await).unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn healthz_memory_shape_when_healthy() {
+    let state = app_state(&[]).with_memory_budget(budget_with(Some(40 * GIB), Some(100 * GIB)));
+    let v = get_json(build_router(state), "/healthz/memory").await;
+    let keys: std::collections::BTreeSet<_> = v.as_object().unwrap().keys().cloned().collect();
+    let want: std::collections::BTreeSet<String> = [
+        "current_bytes",
+        "cgroup_current_bytes",
+        "limit_bytes",
+        "headroom_bytes",
+        "pressure",
+        "mode",
+        "snapshot_admission_enabled",
+        "snapshot_headroom_margin",
+        "snapshot_peak_estimate_bytes",
+        "snapshot_peak_estimate_source",
+        "deferred_snapshot",
+        "deferred_since_ms",
+        "snapshot_deferred_total",
+        "wants_limit_bytes",
+        "wants_reason",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect();
+    assert_eq!(keys, want, "stable contract for the resize controller");
+    assert_eq!(v["current_bytes"], 40 * GIB);
+    assert_eq!(v["limit_bytes"], 100 * GIB);
+    assert_eq!(v["headroom_bytes"], 60 * GIB);
+    assert_eq!(v["mode"], "normal");
+    assert_eq!(v["snapshot_admission_enabled"], true);
+    assert_eq!(v["snapshot_peak_estimate_bytes"], 24 * GIB); // 0.6 x 40
+    assert_eq!(v["snapshot_peak_estimate_source"], "seed");
+    assert_eq!(v["deferred_snapshot"], false);
+    assert!(v["deferred_since_ms"].is_null());
+    assert!(v["wants_limit_bytes"].is_null(), "nothing to ask for");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn healthz_memory_reports_wants_for_deferred_snapshot() {
+    // 50 of 60 GiB: seed 30 GiB x 1.2 = 36 GiB needed, 10 available.
+    let budget = budget_with(Some(50 * GIB), Some(60 * GIB));
+    assert!(!budget.check_periodic().admitted());
+    let state = app_state(&[]).with_memory_budget(Arc::clone(&budget));
+    let app = build_router(state);
+    let v = get_json(app.clone(), "/healthz/memory").await;
+    assert_eq!(v["deferred_snapshot"], true);
+    assert!(v["deferred_since_ms"].as_u64().unwrap() > 0);
+    assert_eq!(v["snapshot_deferred_total"], 1);
+    assert_eq!(v["wants_reason"], "snapshot");
+    let wants = v["wants_limit_bytes"].as_u64().unwrap();
+    assert!((86 * GIB..86 * GIB + (1 << 20)).contains(&wants), "{wants}");
+
+    let res = app
+        .oneshot(Request::get("/metrics").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let body = body_string(res.into_body()).await;
+    assert!(
+        body.contains(&format!("nebula_memory_wants_limit_bytes {wants}")),
+        "{body}"
+    );
+    assert!(body.contains("nebula_snapshot_deferred_total 1"));
+    assert!(body.contains("nebula_snapshot_deferred 1"));
+}
+
+/// Page cache from a snapshot/WAL write inflates raw `memory.current`
+/// toward the limit; decisions use the working set, so nothing is
+/// deferred or requested, and the raw value is only reported.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn healthz_memory_uses_working_set_not_page_cache() {
+    let budget = Arc::new(MemoryBudget::new(
+        BudgetConfig::default(),
+        Arc::new(FixedMemory(MemoryReading {
+            current: Some(42 * GIB),
+            limit: Some(96 * GIB),
+            cgroup_current: Some(94 * GIB),
+        })),
+    ));
+    assert!(
+        budget.check_periodic().admitted(),
+        "no deferral for page cache"
+    );
+    let state = app_state(&[]).with_memory_budget(budget);
+    let v = get_json(build_router(state), "/healthz/memory").await;
+    assert_eq!(v["current_bytes"], 42 * GIB);
+    assert_eq!(v["cgroup_current_bytes"], 94 * GIB);
+    assert_eq!(v["headroom_bytes"], 54 * GIB);
+    assert_eq!(v["deferred_snapshot"], false);
+    assert!(v["wants_limit_bytes"].is_null());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn healthz_memory_unlimited_cgroup_wants_nothing() {
+    let state = app_state(&[]).with_memory_budget(budget_with(Some(40 * GIB), None));
+    let app = build_router(state);
+    let v = get_json(app.clone(), "/healthz/memory").await;
+    assert!(v["limit_bytes"].is_null());
+    assert!(v["headroom_bytes"].is_null());
+    assert!(v["wants_limit_bytes"].is_null());
+    let res = app
+        .oneshot(Request::get("/metrics").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let body = body_string(res.into_body()).await;
+    assert!(body.contains("nebula_memory_wants_limit_bytes 0"));
+    assert!(body.contains("nebula_snapshot_deferred_total 0"));
+}
+
+/// Two consecutive critical memory samples (debounced) engage the
+/// ingest throttle.
+fn app_state_memory_critical() -> AppState {
+    let state = app_state(&[]).with_memory_budget(budget_with(Some(95 * GIB), Some(100 * GIB)));
+    let critical = ResourceSample {
+        memory_used: Some(95 * GIB),
+        memory_limit: Some(100 * GIB),
+        ..Default::default()
+    };
+    state.resource.observe(critical);
+    state.resource.observe(critical);
+    assert!(state.resource.ingest_throttled(), "test setup");
+    assert!(
+        !state.resource.writes_gated(),
+        "memory never trips the disk gate"
+    );
+    state
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn memory_critical_throttles_upserts_with_429_retry_after() {
+    let app = build_router(app_state_memory_critical());
+    let cases = [
+        (
+            "/api/v1/bucket/b/doc",
+            r#"{"id":"x","text":"y","metadata":{}}"#,
+        ),
+        (
+            "/api/v1/bucket/b/docs/bulk",
+            r#"{"items":[{"id":"x","text":"y","metadata":{}}]}"#,
+        ),
+        ("/api/v1/bucket/b/document", r#"{"doc_id":"d","text":"y"}"#),
+        (
+            "/api/v1/azure-search/indexes/i/docs/index",
+            r#"{"value":[]}"#,
+        ),
+    ];
+    for (uri, body) in cases {
+        let res = app
+            .clone()
+            .oneshot(
+                Request::post(uri)
+                    .header("content-type", "application/json")
+                    .body(Body::from(body))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::TOO_MANY_REQUESTS, "{uri}");
+        assert_eq!(
+            res.headers()
+                .get("retry-after")
+                .and_then(|v| v.to_str().ok()),
+            Some("10"),
+            "{uri}"
+        );
+        let b = body_string(res.into_body()).await;
+        assert!(b.contains("memory_pressure"), "{uri}: {b}");
+    }
+    let res = app
+        .oneshot(Request::get("/metrics").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let body = body_string(res.into_body()).await;
+    assert!(body.contains("nebula_ingest_throttled_total 4"), "{body}");
+    assert!(body.contains("nebula_writes_rejected_total 0"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn memory_critical_never_gates_reads_or_deletes() {
+    let state = app_state_memory_critical();
+    state
+        .index
+        .upsert_text("b", "d1", "hello memory", serde_json::json!({}))
+        .await
+        .unwrap();
+    let app = build_router(state);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::get("/api/v1/bucket/b/doc/d1")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    // POST-as-read endpoints are not ingest.
+    for (uri, body) in [
+        ("/api/v1/query", r#"{"sql":"SELECT id FROM b LIMIT 1"}"#),
+        ("/api/v1/vector/search", r#"{"vector":[0.0],"top_k":1}"#),
+        ("/api/v1/ai/search", r#"{"query":"hello","top_k":1}"#),
+        (
+            "/api/v1/azure-search/indexes/i/docs/search",
+            r#"{"search":"hello"}"#,
+        ),
+    ] {
+        let res = app
+            .clone()
+            .oneshot(
+                Request::post(uri)
+                    .header("content-type", "application/json")
+                    .body(Body::from(body))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_ne!(res.status(), StatusCode::TOO_MANY_REQUESTS, "{uri}");
+    }
+
+    // Deletes free memory: never throttled.
+    let res = app
+        .clone()
+        .oneshot(
+            Request::delete("/api/v1/bucket/b/doc/d1")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_ne!(res.status(), StatusCode::TOO_MANY_REQUESTS);
+
+    // The probe reports the pressure and the limit that relieves it.
+    let v = get_json(app, "/healthz/memory").await;
+    assert_eq!(v["pressure"], "critical");
+    assert_eq!(v["mode"], "memory_pressure");
+    assert_eq!(v["wants_reason"], "pressure");
+    assert!(v["wants_limit_bytes"].as_u64().unwrap() > 100 * GIB);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn memory_high_but_not_critical_does_not_throttle() {
+    let state = app_state(&[]);
+    let high = ResourceSample {
+        memory_used: Some(88 * GIB),
+        memory_limit: Some(100 * GIB),
+        ..Default::default()
+    };
+    state.resource.observe(high);
+    state.resource.observe(high);
+    assert!(!state.resource.ingest_throttled());
+    let app = build_router(state);
+    let res = app
+        .oneshot(
+            Request::post("/api/v1/bucket/b/doc")
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"id":"x","text":"y","metadata":{}}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
 }
