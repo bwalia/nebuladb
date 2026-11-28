@@ -81,6 +81,12 @@ server:
   # (docs/runbooks/embed-migrate.md).
   # LLM: public gateway (NEBULA_LLM_OLLAMA_TOKEN → x-api-key JWT).
   env:
+    # Default only. The real embed key is NEBULA_OPENAI_API_KEY in the
+    # nebuladb-secrets Secret (RustLLM's `nebuladb-prod` key, limited to
+    # nomic-embed-text); the Secret is mounted after this ConfigMap, so it
+    # wins. Ollama ignores auth, so one Bearer key serves every LAN
+    # endpoint. Keep this default: with no key at all the server would
+    # not use the OpenAI-compatible embedder.
     NEBULA_OPENAI_API_KEY: "ollama"
     NEBULA_OPENAI_BASE_URL: "http://nebuladb-ollama-lan:11434/v1"
     NEBULA_OPENAI_MODEL: "nomic-embed-text"
@@ -106,7 +112,7 @@ server:
     # each (templates/ollama-lan-service.yaml). A dead instance sits out
     # a cooldown instead of failing every connection balanced onto it.
     - name: NEBULA_OPENAI_BASE_URLS
-      value: "http://nebuladb-ollama-lan-0:11434/v1,http://nebuladb-ollama-lan-1:11434/v1"
+      value: "http://nebuladb-ollama-lan-0:11434/v1,http://nebuladb-ollama-lan-1:11434/v1,http://nebuladb-ollama-lan-2:11434/v1"
     - name: NEBULA_OPENAI_MODEL
       value: "nomic-embed-text"
     - name: NEBULA_OPENAI_AUTH
@@ -397,3 +403,8 @@ ollamaLan:
   endpoints:
     - { ip: 192.168.1.177, port: 11434 }
     - { ip: 192.168.1.177, port: 11437 }
+    # RustLLM (llama-server, nomic-embed-text v1.5 f16) on the same Mac.
+    # Same vectors as Ollama (cosine 1.0000 on samples), so no re-embed.
+    # Requires the Bearer key; replaces 11434/11437 once Ollama is retired
+    # (RustLLM's switch-from-ollama.sh).
+    - { ip: 192.168.1.177, port: 8080, shared: false }
