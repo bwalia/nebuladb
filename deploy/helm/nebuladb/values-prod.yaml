@@ -63,8 +63,11 @@ server:
     limits:
       cpu: "4"
       memory: "96Gi"
+    # Dec 6: cpu 500m -> 1500m. debworker00 also runs CI; under contention
+    # kubepods shares CPU by request, and 500m left the leader starved
+    # (showcase hangs). Applied in place on the live pod.
     requests:
-      cpu: "500m"
+      cpu: "1500m"
       memory: "44Gi"
 
   # Every serving copy counts toward one budget: a node drain may evict
@@ -346,7 +349,7 @@ ha:
         cpu: "4"
         memory: "64Gi"
       requests:
-        cpu: "500m"
+        cpu: "1500m"   # Dec 6: as for the leader
         memory: "46Gi"
   crossRegion:
     enabled: true

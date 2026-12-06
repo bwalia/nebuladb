@@ -211,6 +211,10 @@ async fn run(
     // Set while a periodic snapshot is deferred for lack of memory
     // headroom: no admission re-check before this instant (backoff).
     let mut retry_not_before: Option<Instant> = None;
+    // Whether this process has taken a snapshot yet. The first time
+    // trigger always fires, so a WAL replayed at boot gets folded into
+    // a snapshot even if nothing new is written.
+    let mut snapshotted_once = false;
     loop {
         // While deferred, wake for the retry even if it is sooner than
         // the regular poll.
@@ -251,7 +255,14 @@ async fn run(
         }
 
         let wal_bytes = index.wal_stats().map(|s| s.total_bytes).unwrap_or(0);
-        let time_fired = cfg.time_trigger_enabled() && last_snapshot.elapsed() >= cfg.interval;
+        // The time trigger only fires if the WAL changed since the last
+        // snapshot: re-snapshotting identical state is pure cost. Prod
+        // leader + follower (8.3M docs) each spent ~25 min of a full
+        // core every 40 min writing the same wal_seq, 0 bytes growth,
+        // and starved the node they share (2026-12-06).
+        let wal_changed = !snapshotted_once || wal_bytes != wal_bytes_at_last_snapshot;
+        let time_fired =
+            cfg.time_trigger_enabled() && wal_changed && last_snapshot.elapsed() >= cfg.interval;
         // Growth-based size trigger: how many bytes have been
         // appended since the last snapshot. Saturating sub because
         // compact may have shrunk the WAL.
@@ -385,6 +396,7 @@ async fn run(
                     "snapshot scheduler completed"
                 );
                 last_snapshot = Instant::now();
+                snapshotted_once = true;
                 // Re-read WAL size *after* compact so the next
                 // growth comparison starts from the post-compact
                 // baseline. If compact removed segments this drops;
@@ -541,6 +553,40 @@ mod tests {
         handle.abort();
 
         assert_eq!(count_snapshots(shared.path()), 0, "no seq-0 snapshot");
+    }
+
+    /// The time trigger does not re-snapshot an unchanged index: one
+    /// snapshot after start, none while idle, one more after a write.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn time_trigger_skips_when_wal_unchanged() {
+        let data = tempfile::tempdir().unwrap();
+        let snaps = tempfile::tempdir().unwrap();
+        let idx = persistent_index(data.path(), snaps.path());
+        idx.upsert_text("docs", "a", "x", serde_json::json!({}))
+            .await
+            .unwrap();
+
+        // Each completed snapshot calls release_now once: count those.
+        let (release, completed) = counting_release();
+        let n = || completed.load(std::sync::atomic::Ordering::SeqCst);
+        let handle = spawn_with_hooks(
+            Arc::clone(&idx),
+            fast_cfg(),
+            SnapshotMode::Standalone,
+            SnapshotHooks {
+                budget: None,
+                release: Some(release),
+            },
+        );
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert_eq!(n(), 1, "first time trigger fires once, then idle");
+
+        idx.upsert_text("docs", "b", "y", serde_json::json!({}))
+            .await
+            .unwrap();
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        handle.abort();
+        assert_eq!(n(), 2, "a write re-arms the time trigger once");
     }
 
     const GIB: u64 = 1024 * 1024 * 1024;
