@@ -1,0 +1,88 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:03.506
+NebulaDB Labs are short, hands-on experiments.
+
+00:00:03.506 --> 00:00:09.614
+Each one teaches a single idea, such as search, RAG or reasoning, on a business's own
+
+00:00:09.614 --> 00:00:12.416
+invented data, against a real NebulaDB.
+
+00:00:12.416 --> 00:00:15.075
+You see what works, and what doesn't.
+
+00:00:15.605 --> 00:00:20.754
+Pick a business: schools, care homes, a visa desk, farm advice and more.
+
+00:00:20.754 --> 00:00:22.971
+Every lab works with every one.
+
+00:00:22.971 --> 00:00:28.620
+Each lab says how it works, what its result doesn't show, and sets a challenge.
+
+00:00:29.267 --> 00:00:31.366
+Start with meaning versus words.
+
+00:00:31.366 --> 00:00:35.630
+A parent asks: can we take the kids to Spain for a week in March?
+
+00:00:35.630 --> 00:00:38.648
+The policy they need never says Spain or kids.
+
+00:00:38.648 --> 00:00:40.878
+It talks about leave in term time.
+
+00:00:41.364 --> 00:00:46.950
+Keyword search, on the left, matches the word take, and finds a rowing club and a
+
+00:00:46.950 --> 00:00:47.984
+phonics scheme.
+
+00:00:47.984 --> 00:00:52.949
+Vector search in NebulaDB finds both expected policies, marked in green.
+
+00:00:52.949 --> 00:00:54.880
+Hybrid fuses the two scores.
+
+00:00:55.377 --> 00:00:57.047
+Next, RAG step by step.
+
+00:00:57.047 --> 00:01:04.451
+The same model answers twice: once from memory, and once grounded in passages retrieved from NebulaDB.
+
+00:01:05.027 --> 00:01:07.574
+The pipeline shows each stage as it runs.
+
+00:01:07.574 --> 00:01:09.996
+Safety rules are checked in code first.
+
+00:01:09.996 --> 00:01:15.711
+Then hybrid retrieval of the top five from NebulaDB, and the numbered sources within a token
+
+00:01:15.711 --> 00:01:16.146
+budget.
+
+00:01:16.146 --> 00:01:18.320
+Then the model writes both answers.
+
+00:01:18.959 --> 00:01:19.778
+Side by side.
+
+00:01:19.778 --> 00:01:23.808
+Without retrieval, there is nothing to check the answer against.
+
+00:01:23.808 --> 00:01:29.665
+With retrieval, sentences carry a citation to their source, and the lab flags any sentence or
+
+00:01:29.665 --> 00:01:31.617
+number that no source supports.
+
+00:01:32.111 --> 00:01:37.059
+Below, the exact passages sent to the model, numbered to match the citations.
+
+00:01:37.932 --> 00:01:42.417
+Labs turn search and RAG ideas into something you can try on your own kind of
+
+00:01:42.417 --> 00:01:45.853
+business in a couple of minutes, against the real database.

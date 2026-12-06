@@ -1,0 +1,55 @@
+{
+  "slug": "incident-copilot",
+  "title": "Incident Copilot",
+  "topic": "Business apps",
+  "tags": [
+    "incident response",
+    "sre",
+    "postmortems",
+    "runbooks",
+    "root cause",
+    "on-call",
+    "alert triage",
+    "rag"
+  ],
+  "summary": "Paste a live alert and NebulaDB finds the most similar past incidents and runbooks with semantic SQL, triages the likely root cause from that evidence, then a grounded chat helps the incident commander.",
+  "tab": "incidents",
+  "hash": null,
+  "level": "Demo",
+  "duration": 129,
+  "src": "/videos/incident-copilot.mp4",
+  "poster": "/videos/posters/incident-copilot.jpg",
+  "captions": "/videos/captions/incident-copilot.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 14,
+      "title": "A live alert"
+    },
+    {
+      "t": 25,
+      "title": "Similar incidents, in SQL"
+    },
+    {
+      "t": 46,
+      "title": "Triage before any AI"
+    },
+    {
+      "t": 71,
+      "title": "Ask the incident commander"
+    },
+    {
+      "t": 110,
+      "title": "Close the loop"
+    },
+    {
+      "t": 118,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "When production breaks, the fastest fix is usually one your team has already found. It is written down in a postmortem from last year, but nobody can find it at three in the morning. Incident Copilot finds it in seconds.\n\nCard payments are failing. The on-call engineer pastes in the alert: a spike of server errors on card authorisations, starting six minutes after a new release went out.\n\nAnalyse alert runs a plain SQL query. Semantic match compares the alert with every past postmortem by meaning, not keywords. Service, severity, time and signal filters just add to the same WHERE clause.\n\nA second query finds the matching runbooks. The past incidents and runbooks come back in a fraction of a second.\n\nBefore any language model is involved, the app triages from the evidence. The closest incidents vote on the likely root cause, weighted by similarity. It estimates time to recover, and spots that the alert mentions a release.\n\nBelow are the matching postmortems, most similar first. The top one is a card authorisation failure after an earlier payments release, fixed by rolling back.\n\nNow the engineer asks the chat for the most likely root cause. The model may only read the live alert, the top five incidents and the top three runbooks.\n\nIt may only suggest commands that appear in a runbook. These are the runbooks it can draw on, each marked with its risk level.\n\nThe answer ranks the hypotheses, each tied to the past incidents behind it, and every source it read is listed underneath.\n\nOnce it's fixed, the incident is recorded back into NebulaDB, so the next alert like this one finds it as evidence.\n\nSimilar incidents, runbooks and a grounded incident chat, from two SQL queries in NebulaDB. Your postmortems finally pay you back.",
+  "recordedAt": "2026-12-06"
+}

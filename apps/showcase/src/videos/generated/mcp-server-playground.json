@@ -1,0 +1,54 @@
+{
+  "slug": "mcp-server-playground",
+  "title": "NebulaDB MCP Server Playground",
+  "topic": "RAG & agents",
+  "tags": [
+    "mcp",
+    "model context protocol",
+    "tools",
+    "json-rpc",
+    "claude",
+    "agent tools",
+    "playground"
+  ],
+  "summary": "A live MCP session with NebulaDB's own server: browse its tools, resources and prompts, then call semantic search and SQL and see the JSON-RPC frames.",
+  "tab": "mcp",
+  "hash": null,
+  "level": "Demo",
+  "duration": 104,
+  "src": "/videos/mcp-server-playground.mp4",
+  "poster": "/videos/posters/mcp-server-playground.jpg",
+  "captions": "/videos/captions/mcp-server-playground.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 17,
+      "title": "A live MCP session"
+    },
+    {
+      "t": 32,
+      "title": "Tools, marked read or write"
+    },
+    {
+      "t": 47,
+      "title": "Call a tool"
+    },
+    {
+      "t": 65,
+      "title": "SQL through the same door"
+    },
+    {
+      "t": 76,
+      "title": "Prompts and the wire"
+    },
+    {
+      "t": 93,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "MCP, the Model Context Protocol, is how AI assistants plug into tools. NebulaDB ships its own MCP server, so any agent can search, query and run the database, within what its token allows. This page is a live session with that server.\n\nAt the top, the live session. The browser talks through nginx to nebula MCP, which turns every tool call into a REST call on NebulaDB. The server advertises its tools, resources and prompts, each described for the model.\n\nThe catalogue is exactly what the server returned, grouped by job: retrieval, SQL, documents, agent memory, operations and security. Tools that write or delete are marked, so an agent host can ask a person first.\n\nPick semantic search. Every field comes from the tool's own schema. Scope it to the policy bucket, ask about a stolen laptop, and send a real tools call.\n\nBack come the nearest documents, with distance scores and metadata. The lost or stolen devices policy is first.\n\nThe same session runs SQL. A semantic match on stolen laptop, plus a hard filter on department, in one statement. Only security policies come back.\n\nThe server also ships prompts, ready-made playbooks. This one walks an agent through a cluster health check, tool by tool.\n\nAnd here is every JSON-RPC frame that went over the wire: listing, tool calls, prompts. Nothing simulated.\n\nOne MCP server, and any agent can use NebulaDB: search, SQL, memory and operations, with reads and writes clearly marked.",
+  "recordedAt": "2026-12-06"
+}

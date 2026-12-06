@@ -1,0 +1,46 @@
+{
+  "slug": "clinical-guidelines",
+  "title": "Clinical Guidelines Assistant",
+  "topic": "Industry use cases",
+  "tags": [
+    "healthcare",
+    "clinical guidelines",
+    "rag",
+    "nhs",
+    "citations",
+    "decision support",
+    "pathways"
+  ],
+  "summary": "Ask a bedside question in plain words, retrieve the hospital's own pathway sections, filter by specialty, and get an answer that cites them.",
+  "tab": "clinical",
+  "hash": null,
+  "level": "Demo",
+  "duration": 105,
+  "src": "/videos/clinical-guidelines.mp4",
+  "poster": "/videos/posters/clinical-guidelines.jpg",
+  "captions": "/videos/captions/clinical-guidelines.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 19,
+      "title": "Ask at the bedside"
+    },
+    {
+      "t": 45,
+      "title": "A cited answer"
+    },
+    {
+      "t": 71,
+      "title": "Filter by specialty"
+    },
+    {
+      "t": 95,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "On a night shift, nobody has time to scroll through a fifty-page pathway. Here a nurse asks a question in plain words. NebulaDB finds the trust's own guideline sections, and the assistant answers only from them, with citations. These pathways are illustrative, not clinical advice.\n\nA patient with suspected urinary sepsis and low blood pressure. What must happen in the first hour? Choose the scenario and run it.\n\nRetrieval is one SQL query: semantic match on the question against the trust's guideline bucket. The pipeline trace shows the rows returned and the time taken.\n\nThe sepsis first-hour bundle comes out on top, well clear of everything else, even though the question never used the word bundle.\n\nNow ask the pathway assistant. It may only read the sections retrieved here. It lists the first-hour actions from the matching pathway, with citation chips that point back to the sections it read.\n\nOpen the sources, and every pathway the answer was allowed to use is listed. Nothing comes from the open internet.\n\nSpecialty is a plain filter. Take a COPD patient's oxygen question, limited to respiratory. The query gains one line: specialty equals respiratory.\n\nOnly the respiratory pathways come back, with oxygen prescribing and target saturations first. Nothing from cardiology or paediatrics can leak into the answer.\n\nYour own pathways, found by meaning, filtered by specialty, and answered with citations a clinician can check in seconds.",
+  "recordedAt": "2026-12-06"
+}

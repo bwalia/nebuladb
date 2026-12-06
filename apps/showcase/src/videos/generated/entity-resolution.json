@@ -1,0 +1,50 @@
+{
+  "slug": "entity-resolution",
+  "title": "Entity Resolution for CRM",
+  "topic": "Vector search",
+  "tags": [
+    "entity resolution",
+    "dedupe",
+    "crm",
+    "duplicate accounts",
+    "master data",
+    "semantic match",
+    "data quality"
+  ],
+  "summary": "Find duplicate CRM accounts by meaning, not exact spelling: one semantic query returns the nearest records, and simple rules label each one merge, review or distinct.",
+  "tab": "entity",
+  "hash": null,
+  "level": "Demo",
+  "duration": 116,
+  "src": "/videos/entity-resolution.mp4",
+  "poster": "/videos/posters/entity-resolution.jpg",
+  "captions": "/videos/captions/entity-resolution.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 16,
+      "title": "Search with the whole record"
+    },
+    {
+      "t": 39,
+      "title": "Merge, review or distinct"
+    },
+    {
+      "t": 74,
+      "title": "Hard filters in the same query"
+    },
+    {
+      "t": 92,
+      "title": "Councils and public bodies"
+    },
+    {
+      "t": 104,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Every CRM collects duplicates. Ledgerly Limited, Ledgerlee Accounting, a US entity with almost the same name. Exact matching misses them, so pipeline gets double counted and two reps chase the same buyer. Here NebulaDB finds them by meaning.\n\nStart with a suspect record: Ledgerly Limited, a UK invoicing software customer. We search the CRM with the whole account, name, domain, industry and description, and ask for its nearest neighbours.\n\nIt is one SQL query. Semantic match on the account text, minus the record itself. There is no language model anywhere in this demo.\n\nEach candidate gets a similarity score and a label. Ledgerlee Accounting is close in meaning, same industry, same country, so it is flagged as a merge.\n\nLedgerly Solutions, the American entity, scores just as high, but it sits in another country. So it goes to review: a person checks the company number before anything is merged.\n\nAnd the rules are only a first pass. BrightBooks is a different firm in the same market, yet it is flagged too. That is why merges go to a data steward's queue, never straight into the CRM.\n\nFilters sit in the same query. Tick same country only, and search again. The query gains one line: country equals GB.\n\nThe filter runs before ranking, so the US entity never reaches the list. Only UK candidates remain, and Ledgerlee is still at the top.\n\nTry a public sector record. City of Riverside, a council customer. Its nearest neighbour is Riverside Borough Council, the same buyer under another name, and it stands well clear of everything else.\n\nDuplicate accounts found by meaning, filtered with plain SQL, and labelled for a person to approve. Cleaner pipeline numbers, and one owner per customer.",
+  "recordedAt": "2026-12-06"
+}

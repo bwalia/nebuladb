@@ -1,0 +1,91 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:03.163
+NebulaDB is one database for enterprise AI.
+
+00:00:03.163 --> 00:00:09.501
+Documents, vectors, SQL and cited AI answers live in a single engine, so there's no separate
+
+00:00:09.501 --> 00:00:14.117
+document store, vector database and search service to keep in sync.
+
+00:00:14.117 --> 00:00:15.702
+Here's the short story.
+
+00:00:16.228 --> 00:00:23.508
+The executive demo opens with the promise: store, search and automate your data with SQL, JSON,
+
+00:00:23.508 --> 00:00:26.803
+vectors, RAG and AI agents, on one cluster.
+
+00:00:27.603 --> 00:00:32.670
+The bar at the top is live: the embedding model this server runs, its vector size,
+
+00:00:32.670 --> 00:00:35.266
+and how many documents it holds right now.
+
+00:00:35.761 --> 00:00:43.382
+Each button opens a working demo on the same engine: cited answers, fraud neighbours, recommendations, support
+
+00:00:43.382 --> 00:00:44.768
+desks and AI agents.
+
+00:00:45.272 --> 00:00:47.933
+Live statistics refresh every five seconds.
+
+00:00:47.933 --> 00:00:54.184
+Documents, embeddings and RAG queries come straight from the server, and each tile names the endpoint
+
+00:00:54.184 --> 00:00:54.679
+it read.
+
+00:00:55.151 --> 00:01:01.206
+Cluster-wide figures one node can't measure, like queries per second, come from a simulator, and are
+
+00:01:01.206 --> 00:01:02.235
+badged simulated.
+
+00:01:02.235 --> 00:01:05.868
+Nothing here passes off an invented number as a measurement.
+
+00:01:06.390 --> 00:01:08.416
+Here's how it fits together.
+
+00:01:08.416 --> 00:01:11.961
+Documents, tickets and policies go into NebulaDB.
+
+00:01:11.961 --> 00:01:15.723
+The same corpus is queried as SQL, JSON and vectors.
+
+00:01:15.723 --> 00:01:23.247
+Retrieval blends keyword and vector search, RAG turns the best passages into answers with citations, and
+
+00:01:23.247 --> 00:01:26.213
+AI agents call it all as tools, over MCP.
+
+00:01:26.681 --> 00:01:31.783
+The corpus panel lists the real buckets on this server, with live chunk counts.
+
+00:01:31.783 --> 00:01:36.303
+Next to it, durability: storage is persistent, with a write-ahead log.
+
+00:01:36.764 --> 00:01:40.287
+To see the machinery, open: show me what's happening.
+
+00:01:40.287 --> 00:01:43.477
+It lists the real API calls this page just made.
+
+00:01:43.929 --> 00:01:49.451
+Open one, and there's the raw server response: the model, the vector size and the document
+
+00:01:49.451 --> 00:01:49.819
+count.
+
+00:01:49.819 --> 00:01:51.844
+Every number here can be checked.
+
+00:01:52.304 --> 00:01:56.632
+One engine for documents, vectors, SQL, retrieval and agents.
+
+00:01:56.632 --> 00:02:00.747
+Pick any video in the library to see each piece in detail.

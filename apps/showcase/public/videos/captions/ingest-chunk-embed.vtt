@@ -1,0 +1,79 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:05.707
+Before an AI assistant can answer from your documents, the documents have to go in.
+
+00:00:05.707 --> 00:00:11.213
+NebulaDB takes a long piece of text, splits it into chunks, turns each chunk into a
+
+00:00:11.213 --> 00:00:13.867
+vector, and indexes it, all in one call.
+
+00:00:13.867 --> 00:00:15.725
+Here's what that looks like.
+
+00:00:16.203 --> 00:00:21.108
+We'll ingest a runbook: what the on-call team does when the EU region fails.
+
+00:00:21.108 --> 00:00:25.238
+Chunked document mode, into the docs bucket, with a document id.
+
+00:00:25.763 --> 00:00:33.061
+Paste the text, about twelve hundred characters, and add metadata as JSON: region EU, owner platform.
+
+00:00:33.061 --> 00:00:38.697
+The metadata is stored with every chunk, so you can filter on it later in SQL.
+
+00:00:39.186 --> 00:00:42.621
+The panel on the right lists what happens next, in order.
+
+00:00:42.621 --> 00:00:48.225
+The server splits the text into chunks of about five hundred characters, with a small overlap
+
+00:00:48.225 --> 00:00:50.092
+so context isn't lost at a cut.
+
+00:00:50.092 --> 00:00:55.154
+It embeds every chunk in one batch, then writes each into the vector index, keyed by
+
+00:00:55.154 --> 00:00:57.263
+the document id and a chunk number.
+
+00:00:57.727 --> 00:01:00.805
+On this server the embedding model is nomic embed text.
+
+00:01:00.805 --> 00:01:05.451
+Every chunk becomes seven hundred and sixty-eight numbers that capture its meaning.
+
+00:01:05.911 --> 00:01:06.820
+Click upsert.
+
+00:01:06.820 --> 00:01:11.577
+One request validates the text, chunks it, embeds it and indexes it.
+
+00:01:12.044 --> 00:01:17.250
+Back comes the result: three chunks under docs, slash, eu failover runbook.
+
+00:01:17.250 --> 00:01:24.123
+Upsert it again and the old chunks are replaced, not duplicated, so re-ingesting a changed document
+
+00:01:24.123 --> 00:01:24.678
+is safe.
+
+00:01:25.143 --> 00:01:31.398
+Now switch to semantic search, and ask in different words: keeping users informed while the service
+
+00:01:31.398 --> 00:01:31.903
+is down.
+
+00:01:32.404 --> 00:01:37.182
+The top hit is chunk two of the runbook: the step about updating the status page.
+
+00:01:37.182 --> 00:01:41.135
+Not the whole document, just the passage that answers the question.
+
+00:01:41.610 --> 00:01:44.410
+Paste, chunk, embed and index in one call.
+
+00:01:44.410 --> 00:01:49.743
+The new text is searchable straight away, and its metadata is ready for filters.

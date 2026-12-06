@@ -1,0 +1,50 @@
+{
+  "slug": "policy-desk",
+  "title": "Policy Desk",
+  "topic": "Business apps",
+  "tags": [
+    "policy",
+    "hr",
+    "employee handbook",
+    "security policy",
+    "expenses",
+    "internal q&a",
+    "citations"
+  ],
+  "summary": "Employees ask HR, security or finance policy questions; NebulaDB retrieves the matching clauses with a department filter in one SQL query, and the answer is grounded on them.",
+  "tab": "policy",
+  "hash": null,
+  "level": "Demo",
+  "duration": 82,
+  "src": "/videos/policy-desk.mp4",
+  "poster": "/videos/posters/policy-desk.jpg",
+  "captions": "/videos/captions/policy-desk.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 14,
+      "title": "Ask a policy question"
+    },
+    {
+      "t": 24,
+      "title": "One SQL query"
+    },
+    {
+      "t": 43,
+      "title": "A grounded answer"
+    },
+    {
+      "t": 60,
+      "title": "Another department"
+    },
+    {
+      "t": 71,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Can I work abroad? Who approves this expense? People ask the same policy questions every week, and the answers are spread across handbooks owned by different teams. Policy Desk answers from the policies themselves.\n\nAn employee asks: can I work from Spain for three weeks next quarter, and do I need approval? The scenario also sets the department filter to HR.\n\nFind policies runs one SQL query. Semantic match on the policy text, and department equals HR. The filter is part of the same query, not a separate step.\n\nThe matching clauses come back ranked by similarity. The top one is the flexible and remote working policy, owned by People Ops.\n\nNow ask the policy advisor to summarise the approval steps. It answers only from these clauses. If they don't cover the question, it says who to ask instead.\n\nThe answer comes back with the policy clauses it read listed underneath, so anyone can check the exact wording.\n\nA different question: my laptop was stolen on a train, what do I do in the first hour? The filter moves to security, and the security policies come back instead.\n\nPolicy answers grounded on your own handbooks, filtered by department in one SQL query. Fewer tickets for People Ops, and answers people can check.",
+  "recordedAt": "2026-12-06"
+}

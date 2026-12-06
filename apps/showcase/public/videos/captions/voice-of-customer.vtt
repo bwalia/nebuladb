@@ -1,0 +1,85 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:02.713
+Customer feedback arrives everywhere.
+
+00:00:02.713 --> 00:00:06.652
+App store reviews, support tickets, surveys, social posts.
+
+00:00:06.652 --> 00:00:12.425
+Product teams want to know: how big is this complaint, and which product is it about?
+
+00:00:12.425 --> 00:00:15.277
+Here every review is a vector in NebulaDB.
+
+00:00:15.277 --> 00:00:19.216
+Type a theme, and the nearest reviews become the evidence.
+
+00:00:19.216 --> 00:00:21.050
+No language model involved.
+
+00:00:21.050 --> 00:00:22.748
+The reviews are invented.
+
+00:00:23.213 --> 00:00:26.683
+The theme: battery drains much faster than it used to.
+
+00:00:26.683 --> 00:00:30.539
+No product filter, so every product and channel is searched.
+
+00:00:31.003 --> 00:00:34.791
+Again, one SQL query: semantic match on the theme.
+
+00:00:35.254 --> 00:00:39.029
+The nearest reviews come from different products and channels.
+
+00:00:39.029 --> 00:00:42.865
+A watch review, an earbuds review, a social post about the app.
+
+00:00:42.865 --> 00:00:46.153
+The words differ, but they all describe battery drain.
+
+00:00:46.616 --> 00:00:50.316
+The breakdown is simple counting over the ten nearest reviews.
+
+00:00:50.316 --> 00:00:56.402
+Sentiment split, average rating, which products the theme touches, and the most representative quotes.
+
+00:00:56.402 --> 00:00:59.803
+Every number comes straight from the reviews on the left.
+
+00:01:00.309 --> 00:01:00.895
+Now focus.
+
+00:01:00.895 --> 00:01:03.827
+The app team asks whether the redesign is hurting.
+
+00:01:03.827 --> 00:01:08.634
+The theme is the new update moved features and made it slower, filtered to the app
+
+00:01:08.634 --> 00:01:08.927
+only.
+
+00:01:09.586 --> 00:01:13.926
+The breakdown now covers the app alone, with the quotes the team needs to read.
+
+00:01:14.509 --> 00:01:20.435
+And for the hardware team, the same idea, filtered to support tickets: hardware faults needing a
+
+00:01:20.435 --> 00:01:21.176
+replacement.
+
+00:01:21.642 --> 00:01:27.470
+Only tickets come back, and the breakdown shows how these customers feel, and which devices are
+
+00:01:27.470 --> 00:01:27.961
+failing.
+
+00:01:28.440 --> 00:01:30.438
+Voice of customer on NebulaDB.
+
+00:01:30.438 --> 00:01:35.432
+Type a theme, filter by product or channel, and see how big it is, with the
+
+00:01:35.432 --> 00:01:36.697
+quotes to prove it.

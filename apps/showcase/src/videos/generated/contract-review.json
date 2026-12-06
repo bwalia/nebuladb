@@ -1,0 +1,51 @@
+{
+  "slug": "contract-review",
+  "title": "Contract Review",
+  "topic": "Business apps",
+  "tags": [
+    "contract review",
+    "legal",
+    "playbook",
+    "redline",
+    "clauses",
+    "liability",
+    "procurement",
+    "rag"
+  ],
+  "summary": "A vendor contract is split into clauses, each matched against the buyer's legal playbook with semantic SQL and checked by red-flag rules, then a chat drafts redlines from the playbook.",
+  "tab": "contracts",
+  "hash": null,
+  "level": "Demo",
+  "duration": 129,
+  "src": "/videos/contract-review.mp4",
+  "poster": "/videos/posters/contract-review.jpg",
+  "captions": "/videos/captions/contract-review.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 15,
+      "title": "The contract and the playbook"
+    },
+    {
+      "t": 45,
+      "title": "Risk summary"
+    },
+    {
+      "t": 56,
+      "title": "Clause by clause"
+    },
+    {
+      "t": 73,
+      "title": "Redline chat"
+    },
+    {
+      "t": 118,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Every vendor sends their own contract, and every contract hides the same few traps. Legal teams have a playbook for them, but checking each clause by hand takes hours. Here, NebulaDB checks every clause against the playbook in seconds.\n\nThis is a vendor's standard subscription agreement. The buyer's playbook holds the positions legal prefers, will fall back to, and will never accept.\n\nClick review. The contract is split into numbered clauses, and each one is indexed into its own NebulaDB bucket, so the chat can search it later.\n\nThen every clause is matched against the playbook with a semantic SQL query: the nearest positions by meaning. Plain rules then check for the red flags a lawyer looks for first.\n\nThe result is a risk summary. High and medium issues, who must sign off, legal, finance or security, and protections the contract is missing altogether.\n\nEach clause shows its matched playbook position and similarity score. Take limitation of liability. The customer's liability is unlimited, while the vendor's is capped.\n\nNext to it, the playbook position: the preferred wording, the fallback, and the red lines.\n\nNow ask the chat to redline the liability clause to our fallback. It reads this clause, the matching playbook position, and the review findings.\n\nIt drafts replacement wording from the playbook, and the sources it read are listed under the answer. A lawyer still makes the call, but starts from a draft.\n\nEvery clause checked against your playbook, risks routed to the right approver, and redlines drafted from your own positions. All on NebulaDB.",
+  "recordedAt": "2026-12-06"
+}

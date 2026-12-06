@@ -1,0 +1,54 @@
+{
+  "slug": "semantic-llm-cache",
+  "title": "Semantic LLM Cache",
+  "topic": "LLM cache",
+  "tags": [
+    "semantic cache",
+    "llm",
+    "tokens",
+    "cost",
+    "latency",
+    "similarity threshold",
+    "multi-tenant"
+  ],
+  "summary": "Serve answers to paraphrased prompts from NebulaDB instead of calling the model again: nearest cached prompt, a similarity threshold, and per-tenant isolation in one SQL query.",
+  "tab": "semcache",
+  "hash": null,
+  "level": "Demo",
+  "duration": 125,
+  "src": "/videos/semantic-llm-cache.mp4",
+  "poster": "/videos/posters/semantic-llm-cache.jpg",
+  "captions": "/videos/captions/semantic-llm-cache.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 16,
+      "title": "A paraphrase hits the cache"
+    },
+    {
+      "t": 48,
+      "title": "The threshold is the policy"
+    },
+    {
+      "t": 60,
+      "title": "Close but different"
+    },
+    {
+      "t": 79,
+      "title": "A miss falls through to the model"
+    },
+    {
+      "t": 91,
+      "title": "One store, many apps"
+    },
+    {
+      "t": 114,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Most questions people ask a chatbot have been asked before, just in different words. A semantic cache stores every answered prompt as a vector in NebulaDB. When a new prompt is close enough in meaning, the cached answer is served, and the model is never called.\n\nA support bot already answered: how do I reset my password? Now a user types: I forgot my password, how can I set a new one. Not a single phrase matches, but the meaning does.\n\nIt's one SQL query. Semantic match on the prompt, filtered to this tenant, so one bot can never be served another bot's answers.\n\nThe nearest cached prompt scores above the threshold, so the answer is served straight from NebulaDB. No tokens spent, and the user waits milliseconds instead of seconds.\n\nThe threshold is the whole policy. Drag it up and the same prompt becomes a miss. Lower means more hits, but more risk of serving the wrong answer. Higher is safer, with more model calls.\n\nNow a harder one. Can I get a refund on my monthly plan? The nearest cached answer is about annual plans. Close in meaning, but a different question, and serving it would be wrong.\n\nThis is why you look at the score and the margin, not just the top hit. A careful threshold sends this one to the model.\n\nAnd a question nobody has asked before, about webhooks for invoice events, is a clear miss. The request goes to the model, and the new prompt and answer are written back, so the next paraphrase hits.\n\nThe same bucket serves every app. Switch to the HR bot and ask how much holiday allowance employees get. The nearest cached prompt is the right one, about annual leave, but HR questions are worded more loosely, and it scores just under the threshold.\n\nSo each app tunes its own threshold. Lower it for the HR bot, and the paraphrase is served from the cache.\n\nA semantic cache in front of your model: fewer tokens, faster answers, and a threshold you control. All in NebulaDB, with one SQL query.",
+  "recordedAt": "2026-12-06"
+}

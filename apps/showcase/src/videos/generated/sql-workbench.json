@@ -1,0 +1,50 @@
+{
+  "slug": "sql-workbench",
+  "title": "SQL workbench: semantic_match in SQL",
+  "topic": "SQL",
+  "tags": [
+    "sql",
+    "semantic_match",
+    "where filter",
+    "group by",
+    "aggregates",
+    "explain analyze",
+    "query plan"
+  ],
+  "summary": "Query 40 support tickets with plain SQL plus one function, semantic_match: rank by meaning, filter by plan, aggregate with GROUP BY and AVG, and read EXPLAIN ANALYZE in plain English.",
+  "tab": "sql",
+  "hash": null,
+  "level": "Demo",
+  "duration": 100,
+  "src": "/videos/sql-workbench.mp4",
+  "poster": "/videos/posters/sql-workbench.jpg",
+  "captions": "/videos/captions/sql-workbench.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 14,
+      "title": "Search by meaning in SQL"
+    },
+    {
+      "t": 35,
+      "title": "Add a filter"
+    },
+    {
+      "t": 53,
+      "title": "Aggregates over meaning"
+    },
+    {
+      "t": 69,
+      "title": "EXPLAIN ANALYZE"
+    },
+    {
+      "t": 91,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Most teams already speak SQL. NebulaDB lets them query documents with it, and adds one function, semantic match, that ranks rows by meaning. Filters, grouping and aggregates work the way you'd expect.\n\nThis bucket holds forty support tickets. We ask for the five tickets closest in meaning to: customer cannot log in.\n\nThe top hit is a site-down login ticket, followed by two-factor and single sign-on problems. They're worded differently, but they're all about getting in. The score column is the vector distance: lower is closer.\n\nNow add an ordinary WHERE clause: plan equals enterprise. The filter runs inside the index scan, so only enterprise tickets are scored.\n\nSame question, now only enterprise customers. The single sign-on tickets rise to the top, and every row says enterprise.\n\nGroup by and averages work too. Take the tickets closest to sign-in problems, count them per plan, and average how long they took to resolve.\n\nOne query gives a support manager a breakdown by plan, with the average resolution time beside each.\n\nPut EXPLAIN ANALYZE in front of the filtered query, and NebulaDB prints the plan it actually ran, in plain English.\n\nIt embedded the question, walked the forty tickets, skipped the ones that failed the filter before scoring them, scored the rest exactly, and kept the top five. No guessing why a query is slow, or why rows are missing.\n\nSQL your team already knows, with ranking by meaning built in, filters that run inside the index, and a plan you can read.",
+  "recordedAt": "2026-12-06"
+}

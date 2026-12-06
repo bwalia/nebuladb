@@ -1,0 +1,51 @@
+{
+  "slug": "compliance-mapper",
+  "title": "Compliance Mapper",
+  "topic": "Industry use cases",
+  "tags": [
+    "compliance",
+    "grc",
+    "gdpr",
+    "dora",
+    "nis2",
+    "eu ai act",
+    "control mapping",
+    "gap analysis"
+  ],
+  "summary": "Paste an internal control and see which obligations it maps to across GDPR, DORA, NIS2, the EU AI Act, PCI DSS and SOC 2, with a framework filter in the same SQL query.",
+  "tab": "compliance",
+  "hash": null,
+  "level": "Demo",
+  "duration": 125,
+  "src": "/videos/compliance-mapper.mp4",
+  "poster": "/videos/posters/compliance-mapper.jpg",
+  "captions": "/videos/captions/compliance-mapper.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 20,
+      "title": "Paste a control"
+    },
+    {
+      "t": 44,
+      "title": "Obligations across frameworks"
+    },
+    {
+      "t": 74,
+      "title": "Filter by framework"
+    },
+    {
+      "t": 100,
+      "title": "Hand-off to the gap analyst"
+    },
+    {
+      "t": 113,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "One internal control can touch half a dozen regulations. Mapping them by hand takes a compliance team days. Here you paste a control, and NebulaDB finds the obligations it relates to across frameworks, ranked by meaning. The obligations are plain-English paraphrases written for the demo, not legal text.\n\nTake an incident response control. Security incidents are triaged by the on-call engineer, reported to the security chief within forty-eight hours, and customers are told when the investigation closes.\n\nRun sends one query: semantic match on the control text, against a bucket of obligations from six frameworks. No keyword rules, and no hand-built mapping table.\n\nThe top matches are all about incidents, from different regulations. The NIS2 early warning, SOC 2 incident evaluation, the GDPR breach notification, and DORA incident reporting. None of them use the words on-call or CISO.\n\nNow the gaps are easy to spot. NIS2 asks for an early warning within twenty-four hours, GDPR for notification within seventy-two. A forty-eight hour internal report, with customers told at the end, needs a second look.\n\nA different control: our support assistant is a language model, and its replies go out under the agent's name. Limit the search to the EU AI Act, and run it.\n\nThe query gains one line, framework equals EU AI Act, and only AI Act obligations come back.\n\nTop of the list is the transparency obligation: people must be told when they are talking to AI. Exactly the duty this control puts at risk.\n\nNext to the results, the gap analyst chat reads only these obligations, so a draft gap analysis starts from the right rules. Your GRC team then confirms it against the official text.\n\nControls mapped to obligations across six frameworks, by meaning, with framework filters in plain SQL. The slow part of a compliance review, done in seconds.",
+  "recordedAt": "2026-12-06"
+}

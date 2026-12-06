@@ -1,0 +1,103 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:05.292
+Most questions people ask a chatbot have been asked before, just in different words.
+
+00:00:05.292 --> 00:00:09.536
+A semantic cache stores every answered prompt as a vector in NebulaDB.
+
+00:00:09.536 --> 00:00:14.507
+When a new prompt is close enough in meaning, the cached answer is served, and the
+
+00:00:14.507 --> 00:00:15.841
+model is never called.
+
+00:00:16.293 --> 00:00:20.404
+A support bot already answered: how do I reset my password?
+
+00:00:20.404 --> 00:00:24.863
+Now a user types: I forgot my password, how can I set a new one.
+
+00:00:24.863 --> 00:00:28.347
+Not a single phrase matches, but the meaning does.
+
+00:00:28.799 --> 00:00:30.072
+It's one SQL query.
+
+00:00:30.072 --> 00:00:35.769
+Semantic match on the prompt, filtered to this tenant, so one bot can never be served
+
+00:00:35.769 --> 00:00:37.243
+another bot's answers.
+
+00:00:37.696 --> 00:00:43.864
+The nearest cached prompt scores above the threshold, so the answer is served straight from NebulaDB.
+
+00:00:43.864 --> 00:00:48.017
+No tokens spent, and the user waits milliseconds instead of seconds.
+
+00:00:48.470 --> 00:00:50.521
+The threshold is the whole policy.
+
+00:00:50.521 --> 00:00:53.296
+Drag it up and the same prompt becomes a miss.
+
+00:00:53.296 --> 00:00:57.216
+Lower means more hits, but more risk of serving the wrong answer.
+
+00:00:57.216 --> 00:00:59.569
+Higher is safer, with more model calls.
+
+00:01:00.022 --> 00:01:01.094
+Now a harder one.
+
+00:01:01.094 --> 00:01:03.490
+Can I get a refund on my monthly plan?
+
+00:01:03.490 --> 00:01:06.516
+The nearest cached answer is about annual plans.
+
+00:01:06.516 --> 00:01:11.182
+Close in meaning, but a different question, and serving it would be wrong.
+
+00:01:11.635 --> 00:01:15.693
+This is why you look at the score and the margin, not just the top hit.
+
+00:01:15.693 --> 00:01:18.436
+A careful threshold sends this one to the model.
+
+00:01:18.888 --> 00:01:24.478
+And a question nobody has asked before, about webhooks for invoice events, is a clear miss.
+
+00:01:24.478 --> 00:01:29.453
+The request goes to the model, and the new prompt and answer are written back, so
+
+00:01:29.453 --> 00:01:30.989
+the next paraphrase hits.
+
+00:01:31.441 --> 00:01:33.426
+The same bucket serves every app.
+
+00:01:33.426 --> 00:01:37.638
+Switch to the HR bot and ask how much holiday allowance employees get.
+
+00:01:37.638 --> 00:01:43.113
+The nearest cached prompt is the right one, about annual leave, but HR questions are worded
+
+00:01:43.113 --> 00:01:46.302
+more loosely, and it scores just under the threshold.
+
+00:01:46.754 --> 00:01:48.935
+So each app tunes its own threshold.
+
+00:01:48.935 --> 00:01:53.116
+Lower it for the HR bot, and the paraphrase is served from the cache.
+
+00:01:53.570 --> 00:02:00.231
+A semantic cache in front of your model: fewer tokens, faster answers, and a threshold you
+
+00:02:00.231 --> 00:02:00.823
+control.
+
+00:02:00.823 --> 00:02:03.488
+All in NebulaDB, with one SQL query.

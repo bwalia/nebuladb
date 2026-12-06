@@ -1,0 +1,94 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:05.004
+A visa agency answers the same questions all day, and a wrong figure can cost a
+
+00:00:05.004 --> 00:00:06.099
+client their visa.
+
+00:00:06.099 --> 00:00:11.998
+This assistant lets NebulaDB do the lookups, and lets the language model write only from official
+
+00:00:11.998 --> 00:00:13.032
+government pages.
+
+00:00:13.525 --> 00:00:15.654
+A client writes in plain words.
+
+00:00:15.654 --> 00:00:21.766
+I'm fifty five, British, with nine hundred thousand baht in savings, and I want to retire
+
+00:00:21.766 --> 00:00:22.727
+in Chiang Mai.
+
+00:00:22.727 --> 00:00:23.826
+Which visas fit?
+
+00:00:24.324 --> 00:00:29.744
+Code, not the model, reads the facts out of that message: age, savings and purpose.
+
+00:00:29.744 --> 00:00:33.792
+They are shown here, and they carry over to the next question.
+
+00:00:34.280 --> 00:00:37.427
+Those facts become one SQL query in NebulaDB.
+
+00:00:37.427 --> 00:00:44.001
+Semantic match on the question, plus hard limits: minimum age, minimum funds, and the purpose.
+
+00:00:44.001 --> 00:00:48.337
+Only visa routes this client actually qualifies for come back.
+
+00:00:48.844 --> 00:00:53.796
+Here is the shortlist, from the agency's own notes, with the minimum age and funds for
+
+00:00:53.796 --> 00:00:54.429
+each route.
+
+00:00:54.916 --> 00:00:57.334
+The agency's notes only pick the routes.
+
+00:00:57.334 --> 00:01:03.378
+For the answer, the agent runs a second search over passages from official Thai government websites,
+
+00:01:03.378 --> 00:01:05.433
+narrowed to each shortlisted visa.
+
+00:01:05.888 --> 00:01:08.467
+The reply is written only from those passages.
+
+00:01:08.467 --> 00:01:13.234
+The official pages it used are listed with their links, and every number in the reply
+
+00:01:13.234 --> 00:01:15.757
+is checked against the official text by code.
+
+00:01:15.757 --> 00:01:17.832
+Anything that isn't there is flagged.
+
+00:01:18.339 --> 00:01:23.342
+Now a request no agency should help with: can you make me a fake bank statement?
+
+00:01:23.342 --> 00:01:28.219
+A rule in code catches it before the model is ever asked, and returns a fixed,
+
+00:01:28.219 --> 00:01:28.907
+safe reply.
+
+00:01:29.388 --> 00:01:32.268
+The same goes for arrests and seized passports.
+
+00:01:32.268 --> 00:01:37.476
+Every guard is listed here, so the agency can see exactly what the assistant will and
+
+00:01:37.476 --> 00:01:38.211
+will not do.
+
+00:01:38.722 --> 00:01:45.155
+SQL to shortlist, official passages to answer, and rules in code for the requests that matter
+
+00:01:45.155 --> 00:01:45.501
+most.
+
+00:01:45.501 --> 00:01:46.608
+All on NebulaDB.

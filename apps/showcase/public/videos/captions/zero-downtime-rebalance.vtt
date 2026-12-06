@@ -1,0 +1,88 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:04.765
+Sooner or later you need to move data: a node is replaced, a region is added,
+
+00:00:04.765 --> 00:00:07.491
+or a customer's data must live somewhere else.
+
+00:00:07.491 --> 00:00:10.337
+Doing that with downtime means an outage window.
+
+00:00:10.337 --> 00:00:15.909
+This tab shows the NebulaDB building blocks for moving data while the service keeps answering.
+
+00:00:16.377 --> 00:00:19.452
+Before moving anything, check the replication state.
+
+00:00:19.452 --> 00:00:24.479
+These are the same live signals as the Cluster tab: lag, whether this node is behind,
+
+00:00:24.479 --> 00:00:27.258
+and the cross-region remotes with their health.
+
+00:00:27.857 --> 00:00:31.365
+A bucket is a collection of documents with their vectors.
+
+00:00:31.365 --> 00:00:32.657
+To move one, pick it.
+
+00:00:32.657 --> 00:00:34.688
+Here, the support knowledge base.
+
+00:00:34.688 --> 00:00:39.981
+The page also reads the bucket's home region, the region allowed to accept its writes.
+
+00:00:40.443 --> 00:00:46.780
+Export reads every document in the bucket, with its text, metadata and embedding, from the primary.
+
+00:00:46.780 --> 00:00:50.109
+It is a read, so users keep searching while it runs.
+
+00:00:50.109 --> 00:00:55.678
+The activity log shows how many documents were exported, and at which vector dimension.
+
+00:00:56.161 --> 00:01:01.044
+The staged export can then be imported onto the primary, or onto region B through its
+
+00:01:01.044 --> 00:01:01.676
+peer route.
+
+00:01:01.676 --> 00:01:05.697
+Because the vectors travel with the documents, nothing is re-embedded.
+
+00:01:05.697 --> 00:01:09.489
+We are not pressing Import here, because this is a shared cluster.
+
+00:01:10.017 --> 00:01:12.646
+Home region is how active-active stays safe.
+
+00:01:12.646 --> 00:01:17.964
+Writes for a bucket are only accepted in its home region, and replication carries them to
+
+00:01:17.964 --> 00:01:19.876
+the others, so reads stay local.
+
+00:01:19.876 --> 00:01:22.864
+Moving a bucket's home is how traffic is switched.
+
+00:01:22.864 --> 00:01:27.943
+Promote follower covers the other case, when the leader node itself must be replaced.
+
+00:01:28.400 --> 00:01:30.656
+Every step is a real admin API call.
+
+00:01:30.656 --> 00:01:35.920
+Open Show me what's happening, and the export appears as a plain GET on the bucket's
+
+00:01:35.920 --> 00:01:38.678
+export endpoint, with its status and timing.
+
+00:01:39.191 --> 00:01:44.933
+Check replication, export the bucket, import it where it needs to be, and switch its home
+
+00:01:44.933 --> 00:01:45.384
+region.
+
+00:01:45.384 --> 00:01:48.481
+The data moves, and the service keeps answering.

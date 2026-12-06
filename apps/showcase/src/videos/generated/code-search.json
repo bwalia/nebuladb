@@ -1,0 +1,50 @@
+{
+  "slug": "code-search",
+  "title": "Code Search",
+  "topic": "Industry use cases",
+  "tags": [
+    "code search",
+    "developer",
+    "onboarding",
+    "adr",
+    "migrations",
+    "semantic search",
+    "rag"
+  ],
+  "summary": "Ask a plain-English question about a codebase and NebulaDB returns the functions, migrations, config and design records that answer it, with an explainer that cites file paths.",
+  "tab": "codesearch",
+  "hash": null,
+  "level": "Demo",
+  "duration": 100,
+  "src": "/videos/code-search.mp4",
+  "poster": "/videos/posters/code-search.jpg",
+  "captions": "/videos/captions/code-search.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 19,
+      "title": "Ask like a colleague"
+    },
+    {
+      "t": 43,
+      "title": "An explanation with file paths"
+    },
+    {
+      "t": 60,
+      "title": "Filter by language"
+    },
+    {
+      "t": 78,
+      "title": "Security questions"
+    },
+    {
+      "t": 88,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "New engineers spend weeks learning where things live. Searching for a function name only works if you already know it. Here, code, database migrations, config and architecture decision records are chunked into NebulaDB. Ask the way you'd ask a colleague. The code is from a fictional payments service.\n\nHow do we stop a customer being charged twice when they double click pay? Not one word of that is a function name.\n\nUnder the hood it's one SQL query. A semantic match on the question, over every chunk in the repository.\n\nTop of the list is the design record on idempotency keys, then the code around it: the ledger, and the checkout hook. Each hit shows the file path and the symbol.\n\nMeanwhile, I asked the code explainer to sum it up, in three short bullets.\n\nIt answers only from the retrieved chunks, and it's told to say so when the code it needs isn't in the results, rather than guess.\n\nThe chunks it read are listed below the answer, file by file.\n\nFilters work here too. What stops a refund exceeding the original payment? Filtered to SQL, only the database migrations are searched.\n\nAnd the answer is a trigger, the refund total guard, in a migration file. The kind of rule nobody finds until it fires.\n\nOne more. How are incoming webhooks authenticated and protected from replay? The signature check in the webhook handler comes straight to the top.\n\nCode search on NebulaDB. Ask in plain English, find the code, the config and the reasons behind them, and get an explanation that names the files.",
+  "recordedAt": "2026-12-06"
+}

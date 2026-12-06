@@ -1,0 +1,79 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:05.466
+Every vendor sends their own contract, and every contract hides the same few traps.
+
+00:00:05.466 --> 00:00:10.732
+Legal teams have a playbook for them, but checking each clause by hand takes hours.
+
+00:00:10.732 --> 00:00:14.983
+Here, NebulaDB checks every clause against the playbook in seconds.
+
+00:00:15.454 --> 00:00:18.478
+This is a vendor's standard subscription agreement.
+
+00:00:18.478 --> 00:00:24.229
+The buyer's playbook holds the positions legal prefers, will fall back to, and will never accept.
+
+00:00:24.765 --> 00:00:25.595
+Click review.
+
+00:00:25.595 --> 00:00:31.338
+The contract is split into numbered clauses, and each one is indexed into its own NebulaDB
+
+00:00:31.338 --> 00:00:33.891
+bucket, so the chat can search it later.
+
+00:00:34.382 --> 00:00:40.077
+Then every clause is matched against the playbook with a semantic SQL query: the nearest positions
+
+00:00:40.077 --> 00:00:40.716
+by meaning.
+
+00:00:40.716 --> 00:00:44.552
+Plain rules then check for the red flags a lawyer looks for first.
+
+00:00:45.056 --> 00:00:46.970
+The result is a risk summary.
+
+00:00:46.970 --> 00:00:53.505
+High and medium issues, who must sign off, legal, finance or security, and protections the contract
+
+00:00:53.505 --> 00:00:54.957
+is missing altogether.
+
+00:00:55.665 --> 00:00:59.821
+Each clause shows its matched playbook position and similarity score.
+
+00:00:59.821 --> 00:01:01.567
+Take limitation of liability.
+
+00:01:01.567 --> 00:01:05.663
+The customer's liability is unlimited, while the vendor's is capped.
+
+00:01:06.538 --> 00:01:12.311
+Next to it, the playbook position: the preferred wording, the fallback, and the red lines.
+
+00:01:12.880 --> 00:01:16.770
+Now ask the chat to redline the liability clause to our fallback.
+
+00:01:16.770 --> 00:01:21.439
+It reads this clause, the matching playbook position, and the review findings.
+
+00:01:48.634 --> 00:01:53.895
+It drafts replacement wording from the playbook, and the sources it read are listed under the
+
+00:01:53.895 --> 00:01:54.291
+answer.
+
+00:01:54.291 --> 00:01:57.403
+A lawyer still makes the call, but starts from a draft.
+
+00:01:57.892 --> 00:02:04.443
+Every clause checked against your playbook, risks routed to the right approver, and redlines drafted from
+
+00:02:04.443 --> 00:02:05.628
+your own positions.
+
+00:02:05.628 --> 00:02:06.626
+All on NebulaDB.

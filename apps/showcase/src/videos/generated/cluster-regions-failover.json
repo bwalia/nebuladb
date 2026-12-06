@@ -1,0 +1,54 @@
+{
+  "slug": "cluster-regions-failover",
+  "title": "Cluster, Regions and Failover",
+  "topic": "Cluster & ops",
+  "tags": [
+    "cluster",
+    "replication",
+    "failover",
+    "multi-region",
+    "xdcr",
+    "high availability",
+    "leader follower"
+  ],
+  "summary": "A live view of the NebulaDB cluster: the leader, its within-region follower, a second region fed by cross-region replication, and the promote control for failover.",
+  "tab": "cluster",
+  "hash": null,
+  "level": "Demo",
+  "duration": 119,
+  "src": "/videos/cluster-regions-failover.mp4",
+  "poster": "/videos/posters/cluster-regions-failover.jpg",
+  "captions": "/videos/captions/cluster-regions-failover.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 17,
+      "title": "The leader"
+    },
+    {
+      "t": 30,
+      "title": "Follower and second region"
+    },
+    {
+      "t": 50,
+      "title": "Cross-region replication"
+    },
+    {
+      "t": 79,
+      "title": "Failover"
+    },
+    {
+      "t": 96,
+      "title": "Under the hood"
+    },
+    {
+      "t": 108,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "If your search and AI features run on one database server, that server is a single point of failure. NebulaDB runs as a cluster: a leader, a follower in the same region, and a copy in a second region. This tab shows that cluster live, straight from the admin API.\n\nAt the top is the node this page is talking to. It is the leader, it lives in the us-east-1 region, and it takes the writes. The line underneath is its write-ahead log position, the point every other copy follows.\n\nBelow it are the peers. A follower in the same region, and a node in region B. The leader probes each one and reports whether it is healthy, how many documents it holds, and how quickly it answered.\n\nThe document counts are the quick integrity check. When the peers hold the same number as the leader, every copy is serving the same data.\n\nCross-region replication, called X D C R, tails the leader's write-ahead log into the other region over g R P C. Each remote shows its health, its g R P C endpoint, and a count of the records it has applied. The point: if a whole region goes dark, the other region still holds a copy.\n\nReplication lag shows whether this node is behind the leader's tip, in bytes. On a follower, a growing number here is the early warning before users see stale answers.\n\nAnd this is the failover control. Promote follower asks the follower to take over as leader. It is a real operation on a live cluster, so we are not pressing it here. It asks for confirmation first, and it is meant for when the leader is down, or for a planned failover drill.\n\nNothing on this page is simulated. Open Show me what's happening, and you see the real calls: cluster nodes and replication, polled every few seconds, with their status and timings.\n\nA leader, a follower, and a second region, all visible in one place. You can see the cluster is healthy before anyone asks, and fail over when you need to.",
+  "recordedAt": "2026-12-06"
+}

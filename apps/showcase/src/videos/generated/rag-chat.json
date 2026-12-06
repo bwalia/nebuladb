@@ -1,0 +1,50 @@
+{
+  "slug": "rag-chat",
+  "title": "RAG Chat with Citations",
+  "topic": "RAG & agents",
+  "tags": [
+    "rag",
+    "retrieval augmented generation",
+    "streaming",
+    "citations",
+    "llm",
+    "explain",
+    "company policies"
+  ],
+  "summary": "Ask a plain question about company policies and watch NebulaDB retrieve the closest chunks first, then stream a cited answer, with Explain showing every stage.",
+  "tab": "rag",
+  "hash": null,
+  "level": "Demo",
+  "duration": 98,
+  "src": "/videos/rag-chat.mp4",
+  "poster": "/videos/posters/rag-chat.jpg",
+  "captions": "/videos/captions/rag-chat.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 17,
+      "title": "Ask a question"
+    },
+    {
+      "t": 26,
+      "title": "Retrieval lands first"
+    },
+    {
+      "t": 54,
+      "title": "A cited answer"
+    },
+    {
+      "t": 66,
+      "title": "Explain shows the working"
+    },
+    {
+      "t": 89,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Staff ask the same questions every day, and the answers sit in policy documents nobody wants to search. RAG chat answers from your own documents, not the internet. NebulaDB finds the right passages, and the model writes the answer from them, with the sources on screen.\n\nWe point the chat at a bucket of company policies, switch on Explain, and ask a plain question. What should I do if my laptop is stolen?\n\nNebulaDB answers first. It turns the question into a vector, finds the closest policy chunks, and streams them to the screen before the model writes a word. Each chunk shows its bucket, its id and a distance score. Lower means closer, and the lost or stolen devices policy is the nearest.\n\nMeanwhile the model drafts the answer from those chunks, and only from them. It streams in as it is written, so nobody is left staring at a spinner.\n\nThe answer comes back as clear steps, with references that point to the numbered chunks above. Anyone can check where each step came from in seconds. Time to first token and total time sit in the corner.\n\nExplain shows how the answer was produced. The question was embedded with nomic embed text. The policy bucket was scanned and the top three chunks kept. They were numbered into the prompt, and the model generated the answer. Every stage has its timing.\n\nAnd the prompt view shows exactly what the model was given: the numbered chunks, then the question. Nothing hidden.\n\nRAG chat on NebulaDB: answers from your own documents, sources on screen, and the working one click away.",
+  "recordedAt": "2026-12-06"
+}
