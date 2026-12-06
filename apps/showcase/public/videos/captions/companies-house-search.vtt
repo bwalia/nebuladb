@@ -1,0 +1,76 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:06.364
+Checking a supplier or a new client means digging through the Companies House register: who runs
+
+00:00:06.364 --> 00:00:08.419
+it, who owns it, what was filed.
+
+00:00:08.419 --> 00:00:12.079
+Here, NebulaDB loads that record and lets you simply ask.
+
+00:00:12.533 --> 00:00:13.604
+Start with a name.
+
+00:00:13.604 --> 00:00:18.959
+This search goes to the live Companies House register, and every match comes back with its
+
+00:00:18.959 --> 00:00:21.636
+company number, status and registered office.
+
+00:00:22.101 --> 00:00:28.055
+Pick the company, and its profile loads: status, company type, and a check of the registered
+
+00:00:28.055 --> 00:00:29.996
+office against the local copy.
+
+00:00:30.448 --> 00:00:36.277
+Load into RAG writes the company into its own NebulaDB bucket: the profile, the officers, the
+
+00:00:36.277 --> 00:00:39.536
+people with significant control, and recent filings.
+
+00:00:39.536 --> 00:00:44.488
+The website isn't on the register, so it's looked up on the web and labelled as
+
+00:00:44.488 --> 00:00:44.801
+such.
+
+00:00:45.253 --> 00:00:47.669
+Now ask: who has significant control?
+
+00:00:47.669 --> 00:00:54.720
+NebulaDB retrieves the closest records from this company's bucket, and shows them, with their scores, before
+
+00:00:54.720 --> 00:00:55.438
+the answer.
+
+00:00:55.892 --> 00:00:59.280
+The model now drafts its answer from those records only.
+
+00:00:59.280 --> 00:01:04.725
+When it finishes, the sources fold away, and you can check every line against the register
+
+00:01:04.725 --> 00:01:05.874
+entry it came from.
+
+00:01:06.326 --> 00:01:07.757
+Now ask for the website.
+
+00:01:07.757 --> 00:01:13.122
+Companies House doesn't publish one, so this answer can only come from the web lookup, and
+
+00:01:13.122 --> 00:01:14.731
+the record it used says so.
+
+00:01:14.731 --> 00:01:19.321
+Keeping the source on every record is what makes this safe for due diligence.
+
+00:01:19.775 --> 00:01:25.561
+Search the register, load a company in one click, and ask questions with the sources in
+
+00:01:25.561 --> 00:01:26.293
+plain view.
+
+00:01:26.293 --> 00:01:27.357
+All on NebulaDB.

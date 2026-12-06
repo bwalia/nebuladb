@@ -1,0 +1,79 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:05.335
+A fraud analyst's first question about any alert is: have we seen this before?
+
+00:00:05.335 --> 00:00:06.981
+Here NebulaDB answers it.
+
+00:00:06.981 --> 00:00:12.643
+It finds the past transactions that look most like the alert, and lets their fraud and
+
+00:00:12.643 --> 00:00:13.828
+legit labels vote.
+
+00:00:13.828 --> 00:00:16.527
+Fast, explainable, and no language model.
+
+00:00:17.174 --> 00:00:23.277
+An alert: seventeen hundred and sixty pounds of electronics, card not present, shipping to a freight
+
+00:00:23.277 --> 00:00:26.268
+forwarder, on an account that is three hours old.
+
+00:00:26.809 --> 00:00:32.736
+Score alert sends one query: semantic match on the alert text, against a bucket of transactions
+
+00:00:32.736 --> 00:00:34.670
+your team has already labelled.
+
+00:00:35.141 --> 00:00:41.074
+The nearest neighbours are past card-not-present electronics frauds, each with its similarity.
+
+00:00:41.074 --> 00:00:46.124
+The top eight vote, weighted by similarity squared, so close matches count most.
+
+00:00:46.663 --> 00:00:53.173
+Across all channels the neighbourhood is mixed: mostly fraud, some cases still under review, a little
+
+00:00:53.173 --> 00:00:53.560
+legit.
+
+00:00:53.560 --> 00:00:56.976
+Not enough for a firm call, so the verdict is review.
+
+00:00:57.499 --> 00:01:00.305
+An analyst knows this was an online purchase.
+
+00:01:00.305 --> 00:01:03.235
+Tick card-not-present only, and score it again.
+
+00:01:03.235 --> 00:01:05.293
+The query gains a channel filter.
+
+00:01:05.784 --> 00:01:11.028
+In-store transactions drop out of the neighbourhood, and the fraud share rises past the bar.
+
+00:01:11.028 --> 00:01:12.567
+The verdict flips to fraud.
+
+00:01:13.050 --> 00:01:18.363
+Compare a different alert: an airline ticket at Heathrow, paid by chip and PIN, on a
+
+00:01:18.363 --> 00:01:20.640
+device the customer has used before.
+
+00:01:20.640 --> 00:01:22.537
+Score it against all channels.
+
+00:01:23.014 --> 00:01:28.544
+Now the nearest neighbour is a legitimate card-present purchase, and legit outweighs fraud.
+
+00:01:28.544 --> 00:01:31.643
+Still not decisive, so a person takes a quick look.
+
+00:01:32.144 --> 00:01:37.139
+Every verdict comes with the past cases behind it, so analysts can see why.
+
+00:01:37.139 --> 00:01:41.934
+One query, a transparent vote, and no model to explain to the regulator.

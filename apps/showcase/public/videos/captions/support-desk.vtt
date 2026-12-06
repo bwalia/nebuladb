@@ -1,0 +1,88 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:05.612
+Support teams spend the first minutes of every ticket working out what it is, how urgent
+
+00:00:05.612 --> 00:00:07.457
+it is, and who should take it.
+
+00:00:07.457 --> 00:00:09.364
+Your past tickets already know.
+
+00:00:09.364 --> 00:00:10.778
+Support Desk asks them.
+
+00:00:11.237 --> 00:00:13.419
+This is the inbox of an invoicing app.
+
+00:00:13.419 --> 00:00:18.585
+The first ticket is from an enterprise customer: invoices stuck at month end, and they ask
+
+00:00:18.585 --> 00:00:19.791
+if there's an outage.
+
+00:00:20.244 --> 00:00:25.384
+NebulaDB finds the twelve most similar resolved tickets with one semantic SQL query.
+
+00:00:25.384 --> 00:00:31.136
+Those neighbours vote on the category, the priority and the team, weighted by how similar they
+
+00:00:31.136 --> 00:00:31.381
+are.
+
+00:00:31.839 --> 00:00:37.867
+Simple rules add what a vote can't see: a possible outage, time pressure and a frustrated
+
+00:00:37.867 --> 00:00:38.206
+tone.
+
+00:00:38.206 --> 00:00:43.489
+So the priority is raised to P1, and the enterprise plan sets a one hour first
+
+00:00:43.489 --> 00:00:44.099
+response.
+
+00:00:44.559 --> 00:00:46.592
+Here are the neighbours that voted.
+
+00:00:46.592 --> 00:00:51.703
+The closest is an earlier ticket where no invoices were sending for anyone, handled as a
+
+00:00:51.703 --> 00:00:52.749
+P1 by engineering.
+
+00:00:53.202 --> 00:00:57.711
+A second query searches the help centre, filtered to the predicted category.
+
+00:00:57.711 --> 00:01:03.109
+The top score is the deflection confidence: could the customer have solved this themselves?
+
+00:01:03.561 --> 00:01:04.663
+Now draft a reply.
+
+00:01:04.663 --> 00:01:10.417
+The model reads only the ticket, these articles and the closest past resolutions, and may only
+
+00:01:10.417 --> 00:01:13.049
+give fix steps that are in the help centre.
+
+00:01:33.693 --> 00:01:38.807
+The draft comes back in plain UK English, with the sources it read listed underneath.
+
+00:01:38.807 --> 00:01:41.936
+An agent still checks every line before it goes out.
+
+00:01:42.387 --> 00:01:47.507
+When the ticket is solved, resolve and learn writes the outcome back to the tickets bucket.
+
+00:01:47.507 --> 00:01:49.645
+The next similar ticket votes with it.
+
+00:01:50.107 --> 00:01:55.873
+Triage from your own ticket history, an SLA set by rules, and reply drafts grounded on
+
+00:01:55.873 --> 00:01:57.013
+your help centre.
+
+00:01:57.013 --> 00:01:58.220
+All from NebulaDB.

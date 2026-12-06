@@ -1,0 +1,88 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:05.370
+When production breaks, the fastest fix is usually one your team has already found.
+
+00:00:05.370 --> 00:00:10.103
+It is written down in a postmortem from last year, but nobody can find it at
+
+00:00:10.103 --> 00:00:11.411
+three in the morning.
+
+00:00:11.411 --> 00:00:13.716
+Incident Copilot finds it in seconds.
+
+00:00:14.195 --> 00:00:15.775
+Card payments are failing.
+
+00:00:15.775 --> 00:00:21.793
+The on-call engineer pastes in the alert: a spike of server errors on card authorisations, starting
+
+00:00:21.793 --> 00:00:24.285
+six minutes after a new release went out.
+
+00:00:24.763 --> 00:00:27.294
+Analyse alert runs a plain SQL query.
+
+00:00:27.294 --> 00:00:33.176
+Semantic match compares the alert with every past postmortem by meaning, not keywords.
+
+00:00:33.176 --> 00:00:38.443
+Service, severity, time and signal filters just add to the same WHERE clause.
+
+00:00:38.944 --> 00:00:41.446
+A second query finds the matching runbooks.
+
+00:00:41.446 --> 00:00:45.402
+The past incidents and runbooks come back in a fraction of a second.
+
+00:00:46.097 --> 00:00:50.594
+Before any language model is involved, the app triages from the evidence.
+
+00:00:50.594 --> 00:00:55.276
+The closest incidents vote on the likely root cause, weighted by similarity.
+
+00:00:55.276 --> 00:00:59.834
+It estimates time to recover, and spots that the alert mentions a release.
+
+00:01:00.360 --> 00:01:03.854
+Below are the matching postmortems, most similar first.
+
+00:01:03.854 --> 00:01:09.890
+The top one is a card authorisation failure after an earlier payments release, fixed by rolling
+
+00:01:09.890 --> 00:01:10.208
+back.
+
+00:01:10.839 --> 00:01:14.425
+Now the engineer asks the chat for the most likely root cause.
+
+00:01:14.425 --> 00:01:19.052
+The model may only read the live alert, the top five incidents and the top three
+
+00:01:19.052 --> 00:01:19.573
+runbooks.
+
+00:01:20.075 --> 00:01:23.091
+It may only suggest commands that appear in a runbook.
+
+00:01:23.091 --> 00:01:27.056
+These are the runbooks it can draw on, each marked with its risk level.
+
+00:01:42.109 --> 00:01:47.616
+The answer ranks the hypotheses, each tied to the past incidents behind it, and every source
+
+00:01:47.616 --> 00:01:49.352
+it read is listed underneath.
+
+00:01:49.939 --> 00:01:55.823
+Once it's fixed, the incident is recorded back into NebulaDB, so the next alert like this
+
+00:01:55.823 --> 00:01:57.476
+one finds it as evidence.
+
+00:01:57.996 --> 00:02:04.294
+Similar incidents, runbooks and a grounded incident chat, from two SQL queries in NebulaDB.
+
+00:02:04.294 --> 00:02:06.924
+Your postmortems finally pay you back.

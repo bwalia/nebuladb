@@ -1,0 +1,50 @@
+{
+  "slug": "hybrid-sql-vector",
+  "title": "Hybrid queries: SQL filters plus vector search",
+  "topic": "Hybrid search",
+  "tags": [
+    "hybrid query",
+    "sql",
+    "vector search",
+    "metadata filter",
+    "semantic_match",
+    "group by",
+    "where clause"
+  ],
+  "summary": "One SQL query ranks documents by meaning and filters them by region or owner, shown side by side with a plain semantic search that has no filter.",
+  "tab": "hybrid",
+  "hash": null,
+  "level": "Demo",
+  "duration": 104,
+  "src": "/videos/hybrid-sql-vector.mp4",
+  "poster": "/videos/posters/hybrid-sql-vector.jpg",
+  "captions": "/videos/captions/hybrid-sql-vector.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 16,
+      "title": "One query, two jobs"
+    },
+    {
+      "t": 33,
+      "title": "What the filter removes"
+    },
+    {
+      "t": 59,
+      "title": "Aggregates on retrieved rows"
+    },
+    {
+      "t": 77,
+      "title": "Filter by owner"
+    },
+    {
+      "t": 93,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Real questions come with conditions. Find documents about DNS failover, but only for the EU region. Many stacks answer that with a vector database and a separate SQL database, glued together in code. NebulaDB does it in one query.\n\nThis query does both jobs. Semantic match ranks the docs bucket by meaning, for DNS failover, and the WHERE clause keeps only rows where region is EU.\n\nRun it. Alongside, the tab runs a plain semantic search with no filter, so we can compare the two.\n\nOn the left, the hybrid query. Open a row and there's region EU, and the WHERE clause guarantees every row has it: the DNS failover note first, then a chunk of the EU failover runbook.\n\nOn the right, plain semantic search has no filter and no bucket. Its ten hits come from across the whole database: a test note from a US region, a patent abstract. Relevant to DNS, but not what was asked.\n\nHybrid queries can aggregate too. Take the documents that match incident, group them by region, and count them.\n\nEach row is a region with its count, worked out by the database, not by code in your app.\n\nOr narrow retrieval to one team's documents: zero-trust material, owned by the platform team. Same pattern, a different column.\n\nOpen the top row: the zero-trust overview, owned by platform. Rows from any other team never make it into the result.\n\nMeaning and business rules in one SQL query. Fewer moving parts, one place to secure, and results that respect your filters.",
+  "recordedAt": "2026-12-06"
+}

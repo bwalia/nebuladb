@@ -1,0 +1,85 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:05.616
+A technician on site has a fault code, a customer waiting, and a manual they may
+
+00:00:05.616 --> 00:00:06.700
+never have read.
+
+00:00:06.700 --> 00:00:08.798
+Every return visit costs money.
+
+00:00:08.798 --> 00:00:15.095
+Here, manuals, fault codes and notes from past jobs all live in NebulaDB, tagged by equipment
+
+00:00:15.095 --> 00:00:15.501
+model.
+
+00:00:15.501 --> 00:00:19.360
+Describe the fault, and get a fix that cites its sources.
+
+00:00:19.872 --> 00:00:22.630
+An AeroHeat 12 heat pump keeps showing E 11.
+
+00:00:22.630 --> 00:00:27.143
+The customer just had new radiators fitted, and the pressure looks fine.
+
+00:00:27.143 --> 00:00:31.218
+The technician types exactly that, filtered to the model on site.
+
+00:00:31.678 --> 00:00:37.146
+One SQL query: semantic match on the description, and a filter on the equipment model.
+
+00:00:37.146 --> 00:00:39.053
+No manuals for the wrong unit.
+
+00:00:39.558 --> 00:00:44.392
+At the top is a past job note: a recurring E 11 after a radiator upgrade.
+
+00:00:44.392 --> 00:00:46.312
+Someone has seen this before.
+
+00:00:46.312 --> 00:00:50.417
+A little further down is the fault-code entry for E 11 itself.
+
+00:00:50.873 --> 00:00:54.904
+Meanwhile, the technician asked the fix guide what to check first.
+
+00:00:55.373 --> 00:00:59.514
+It answers only from these documents, starting with the quickest check.
+
+00:00:59.514 --> 00:01:03.538
+What fixed it last time is now the first thing this technician tries.
+
+00:01:04.108 --> 00:01:09.322
+The sources are listed under the answer, so the technician can open the manual section before
+
+00:01:09.322 --> 00:01:10.331
+touching anything.
+
+00:01:10.823 --> 00:01:13.478
+A different site, a different machine.
+
+00:01:13.478 --> 00:01:19.138
+A ChillMax 400 chiller trips on A 31, low suction, after the client topped up the
+
+00:01:19.138 --> 00:01:19.627
+system.
+
+00:01:20.295 --> 00:01:25.533
+Only chiller documents come back: the A 31 fault code, a past job note, and the
+
+00:01:25.533 --> 00:01:27.456
+F gas leak check requirement.
+
+00:01:27.456 --> 00:01:33.290
+Topping up refrigerant has record-keeping rules, and they surface without anyone asking.
+
+00:01:33.757 --> 00:01:35.515
+Field service on NebulaDB.
+
+00:01:35.515 --> 00:01:40.858
+The fault in plain words, filtered to the right model, and a cited fix built on
+
+00:01:40.858 --> 00:01:42.346
+what worked last time.

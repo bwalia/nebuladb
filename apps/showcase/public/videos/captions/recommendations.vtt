@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:05.844
+Good recommendations are what goes with this basket, that you can actually ship, at a price
+
+00:00:05.844 --> 00:00:06.899
+that makes sense.
+
+00:00:06.899 --> 00:00:12.419
+NebulaDB does all three in one query: meaning from the basket, stock and price from plain
+
+00:00:12.419 --> 00:00:12.915
+filters.
+
+00:00:13.385 --> 00:00:19.011
+Here is a basket for a local AI workstation: a professional graphics card and a Threadripper
+
+00:00:19.011 --> 00:00:19.622
+processor.
+
+00:00:19.622 --> 00:00:22.313
+Both product descriptions become one search.
+
+00:00:22.786 --> 00:00:24.402
+Recommend runs one query.
+
+00:00:24.402 --> 00:00:30.285
+Semantic match on the basket, price at most eight thousand pounds, and stock above zero, so
+
+00:00:30.285 --> 00:00:32.936
+nothing we cannot ship is ever suggested.
+
+00:00:33.425 --> 00:00:37.405
+The basket items themselves are removed, and the rest are ranked.
+
+00:00:37.405 --> 00:00:42.856
+A second graphics card, and a tower case built for Threadripper boards, sit near the top.
+
+00:00:42.856 --> 00:00:44.754
+Each row shows price and stock.
+
+00:00:45.223 --> 00:00:48.651
+Merchandising wants add-ons, not big-ticket items.
+
+00:00:48.651 --> 00:00:51.461
+Set the price cap to one thousand pounds.
+
+00:00:51.461 --> 00:00:55.849
+The query changes one number, and the expensive cards disappear.
+
+00:00:56.336 --> 00:00:57.737
+Or ask for one aisle.
+
+00:00:57.737 --> 00:01:00.138
+Choose chassis, and recommend again.
+
+00:01:00.138 --> 00:01:02.806
+The query gains category equals chassis.
+
+00:01:03.268 --> 00:01:08.562
+The tower case built for Threadripper boards ranks first, ahead of a general mid-tower.
+
+00:01:08.562 --> 00:01:11.543
+It understood the basket, not just the word case.
+
+00:01:12.108 --> 00:01:19.485
+Recommendations that understand the basket, respect stock and price, and need no separate ranking service.
+
+00:01:19.485 --> 00:01:21.016
+One query in NebulaDB.

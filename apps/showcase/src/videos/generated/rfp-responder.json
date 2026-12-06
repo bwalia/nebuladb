@@ -1,0 +1,46 @@
+{
+  "slug": "rfp-responder",
+  "title": "RFP Responder",
+  "topic": "Business apps",
+  "tags": [
+    "rfp",
+    "proposals",
+    "bid writing",
+    "sales",
+    "security questionnaire",
+    "capabilities",
+    "past proposals"
+  ],
+  "summary": "A buyer's RFP question is matched against capability sheets and past won and lost proposals with semantic SQL, and a draft answer is written from that evidence only.",
+  "tab": "rfp",
+  "hash": null,
+  "level": "Demo",
+  "duration": 82,
+  "src": "/videos/rfp-responder.mp4",
+  "poster": "/videos/posters/rfp-responder.jpg",
+  "captions": "/videos/captions/rfp-responder.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 15,
+      "title": "The buyer's question"
+    },
+    {
+      "t": 25,
+      "title": "Two queries, two sources"
+    },
+    {
+      "t": 48,
+      "title": "A grounded draft"
+    },
+    {
+      "t": 71,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Answering a big RFP means hundreds of questions, and most have been answered before, in a capability sheet or a past proposal. The hard part is finding the right words, and being honest about the gaps. RFP Responder does both.\n\nA bank asks about encryption. Encryption at rest and in transit, whether they can use their own keys in their AWS account, and how keys are rotated.\n\nRetrieve evidence runs two SQL queries. One searches the capability sheets, the other searches past proposals, both with semantic match, and both filtered to the security segment.\n\nThe evidence is the encryption capability sheet, and a past proposal we lost, on the timeline for customer managed keys. That loss matters. It tells the writer where we are weak.\n\nNow ask for the matrix answer. The writer is told to use only this evidence, never to invent certifications or customers, and to call out gaps honestly.\n\nThe draft comes back ready for the response matrix, with the documents it read listed underneath. A bid manager checks it, instead of writing it from scratch.\n\nRFP answers drafted from your own capability sheets and past proposals, wins and losses, with the evidence attached. All in NebulaDB.",
+  "recordedAt": "2026-12-06"
+}

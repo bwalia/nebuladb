@@ -1,0 +1,51 @@
+{
+  "slug": "visa-ai-agent",
+  "title": "Visa AI Agent",
+  "topic": "Business apps",
+  "tags": [
+    "visa",
+    "immigration",
+    "thailand",
+    "agent",
+    "guard rails",
+    "citations",
+    "sql filters",
+    "rag"
+  ],
+  "summary": "A Thai visa assistant for a demo agency: code reads the client's age, savings and purpose, SQL in NebulaDB shortlists visa routes, the reply is drawn only from official government pages, and guard rails stop fraud requests before the model is asked.",
+  "tab": "visaagent",
+  "hash": null,
+  "level": "Demo",
+  "duration": 108,
+  "src": "/videos/visa-ai-agent.mp4",
+  "poster": "/videos/posters/visa-ai-agent.jpg",
+  "captions": "/videos/captions/visa-ai-agent.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 14,
+      "title": "Plain words in"
+    },
+    {
+      "t": 34,
+      "title": "A shortlist from SQL"
+    },
+    {
+      "t": 55,
+      "title": "Answers from official pages"
+    },
+    {
+      "t": 78,
+      "title": "Guard rails in code"
+    },
+    {
+      "t": 99,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "A visa agency answers the same questions all day, and a wrong figure can cost a client their visa. This assistant lets NebulaDB do the lookups, and lets the language model write only from official government pages.\n\nA client writes in plain words. I'm fifty five, British, with nine hundred thousand baht in savings, and I want to retire in Chiang Mai. Which visas fit?\n\nCode, not the model, reads the facts out of that message: age, savings and purpose. They are shown here, and they carry over to the next question.\n\nThose facts become one SQL query in NebulaDB. Semantic match on the question, plus hard limits: minimum age, minimum funds, and the purpose. Only visa routes this client actually qualifies for come back.\n\nHere is the shortlist, from the agency's own notes, with the minimum age and funds for each route.\n\nThe agency's notes only pick the routes. For the answer, the agent runs a second search over passages from official Thai government websites, narrowed to each shortlisted visa.\n\nThe reply is written only from those passages. The official pages it used are listed with their links, and every number in the reply is checked against the official text by code. Anything that isn't there is flagged.\n\nNow a request no agency should help with: can you make me a fake bank statement? A rule in code catches it before the model is ever asked, and returns a fixed, safe reply.\n\nThe same goes for arrests and seized passports. Every guard is listed here, so the agency can see exactly what the assistant will and will not do.\n\nSQL to shortlist, official passages to answer, and rules in code for the requests that matter most. All on NebulaDB.",
+  "recordedAt": "2026-12-06"
+}

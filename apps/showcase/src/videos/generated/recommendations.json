@@ -1,0 +1,50 @@
+{
+  "slug": "recommendations",
+  "title": "Basket Recommendations",
+  "topic": "Vector search",
+  "tags": [
+    "recommendations",
+    "ecommerce",
+    "cross-sell",
+    "basket",
+    "product search",
+    "price filter",
+    "in stock"
+  ],
+  "summary": "Turn a shopping basket into a query and get in-stock products that go with it, under a price cap and category filter, from one SQL query.",
+  "tab": "recommend",
+  "hash": null,
+  "level": "Demo",
+  "duration": 83,
+  "src": "/videos/recommendations.mp4",
+  "poster": "/videos/posters/recommendations.jpg",
+  "captions": "/videos/captions/recommendations.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 13,
+      "title": "The basket is the query"
+    },
+    {
+      "t": 33,
+      "title": "What goes with it"
+    },
+    {
+      "t": 45,
+      "title": "Tighten the budget"
+    },
+    {
+      "t": 56,
+      "title": "Pick a category"
+    },
+    {
+      "t": 72,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Good recommendations are what goes with this basket, that you can actually ship, at a price that makes sense. NebulaDB does all three in one query: meaning from the basket, stock and price from plain filters.\n\nHere is a basket for a local AI workstation: a professional graphics card and a Threadripper processor. Both product descriptions become one search.\n\nRecommend runs one query. Semantic match on the basket, price at most eight thousand pounds, and stock above zero, so nothing we cannot ship is ever suggested.\n\nThe basket items themselves are removed, and the rest are ranked. A second graphics card, and a tower case built for Threadripper boards, sit near the top. Each row shows price and stock.\n\nMerchandising wants add-ons, not big-ticket items. Set the price cap to one thousand pounds. The query changes one number, and the expensive cards disappear.\n\nOr ask for one aisle. Choose chassis, and recommend again. The query gains category equals chassis.\n\nThe tower case built for Threadripper boards ranks first, ahead of a general mid-tower. It understood the basket, not just the word case.\n\nRecommendations that understand the basket, respect stock and price, and need no separate ranking service. One query in NebulaDB.",
+  "recordedAt": "2026-12-06"
+}

@@ -1,0 +1,51 @@
+{
+  "slug": "companies-house-search",
+  "title": "Companies House search and chat",
+  "topic": "Business apps",
+  "tags": [
+    "companies house",
+    "uk companies",
+    "due diligence",
+    "kyc",
+    "rag",
+    "directors",
+    "psc",
+    "chat"
+  ],
+  "summary": "Search the live UK Companies House register, load one company's profile, officers, owners and filings into NebulaDB, then ask questions and see the retrieved sources behind each answer.",
+  "tab": "companies",
+  "hash": null,
+  "level": "Demo",
+  "duration": 89,
+  "src": "/videos/companies-house-search.mp4",
+  "poster": "/videos/posters/companies-house-search.jpg",
+  "captions": "/videos/captions/companies-house-search.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 13,
+      "title": "Search the register"
+    },
+    {
+      "t": 30,
+      "title": "Load it into NebulaDB"
+    },
+    {
+      "t": 45,
+      "title": "Ask, with sources"
+    },
+    {
+      "t": 66,
+      "title": "Know where facts come from"
+    },
+    {
+      "t": 80,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Checking a supplier or a new client means digging through the Companies House register: who runs it, who owns it, what was filed. Here, NebulaDB loads that record and lets you simply ask.\n\nStart with a name. This search goes to the live Companies House register, and every match comes back with its company number, status and registered office.\n\nPick the company, and its profile loads: status, company type, and a check of the registered office against the local copy.\n\nLoad into RAG writes the company into its own NebulaDB bucket: the profile, the officers, the people with significant control, and recent filings. The website isn't on the register, so it's looked up on the web and labelled as such.\n\nNow ask: who has significant control? NebulaDB retrieves the closest records from this company's bucket, and shows them, with their scores, before the answer.\n\nThe model now drafts its answer from those records only. When it finishes, the sources fold away, and you can check every line against the register entry it came from.\n\nNow ask for the website. Companies House doesn't publish one, so this answer can only come from the web lookup, and the record it used says so. Keeping the source on every record is what makes this safe for due diligence.\n\nSearch the register, load a company in one click, and ask questions with the sources in plain view. All on NebulaDB.",
+  "recordedAt": "2026-12-06"
+}

@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:03.357
+Many teams already build on Azure AI Search.
+
+00:00:03.357 --> 00:00:11.250
+NebulaDB speaks the same API: the same search endpoint, query types, OData filters, and at-search-dot-score in
+
+00:00:11.250 --> 00:00:12.111
+the results.
+
+00:00:12.111 --> 00:00:17.780
+So an existing client can talk to NebulaDB using the requests it already sends.
+
+00:00:18.305 --> 00:00:24.063
+We point the request at the support K B index, a help-centre knowledge base, and ask:
+
+00:00:24.063 --> 00:00:26.976
+customer was charged twice for one invoice.
+
+00:00:26.976 --> 00:00:31.786
+Query type simple, which in NebulaDB means hybrid: keyword plus vector.
+
+00:00:32.265 --> 00:00:38.100
+Results come back in Azure's shape: an id, the content, and at-search-dot-score for each hit.
+
+00:00:38.100 --> 00:00:42.241
+Invoicing articles lead, because the question mentions an invoice.
+
+00:00:42.709 --> 00:00:45.790
+Explain is on, so NebulaDB shows its working.
+
+00:00:45.790 --> 00:00:51.678
+It embedded the question, ran a vector scan and a keyword scan over the same articles,
+
+00:00:51.678 --> 00:00:54.485
+then fused the two scores, half and half.
+
+00:00:55.166 --> 00:01:01.315
+Why ranked breaks each hit down: its vector similarity, its keyword score, and the words that
+
+00:01:01.315 --> 00:01:01.844
+matched.
+
+00:01:02.345 --> 00:01:06.887
+Now add an OData filter, category eq billing, and widen top to ten.
+
+00:01:13.416 --> 00:01:18.258
+Only billing articles come back: refunds and credits, and plan changes.
+
+00:01:18.258 --> 00:01:20.850
+Exactly where a double charge belongs.
+
+00:01:21.426 --> 00:01:27.455
+And the raw JSON is what an Azure AI Search client expects: an at-odata-dot-count, and a
+
+00:01:27.455 --> 00:01:28.825
+value array of hits.
+
+00:01:29.377 --> 00:01:36.346
+Azure AI Search–compatible hybrid search, running natively on NebulaDB, with every ranking explained.

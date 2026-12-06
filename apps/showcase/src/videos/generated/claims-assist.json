@@ -1,0 +1,50 @@
+{
+  "slug": "claims-assist",
+  "title": "Claims Assist",
+  "topic": "Industry use cases",
+  "tags": [
+    "insurance",
+    "claims",
+    "first notice of loss",
+    "policy wording",
+    "precedent",
+    "rag",
+    "coverage"
+  ],
+  "summary": "A customer's first notice of loss pulls the matching policy clauses and similar settled claims from NebulaDB, then a coverage assistant drafts a cited view for the claims handler.",
+  "tab": "claims",
+  "hash": null,
+  "level": "Demo",
+  "duration": 114,
+  "src": "/videos/claims-assist.mp4",
+  "poster": "/videos/posters/claims-assist.jpg",
+  "captions": "/videos/captions/claims-assist.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 19,
+      "title": "First notice of loss"
+    },
+    {
+      "t": 51,
+      "title": "A grounded coverage view"
+    },
+    {
+      "t": 76,
+      "title": "A motor claim"
+    },
+    {
+      "t": 97,
+      "title": "Wording only"
+    },
+    {
+      "t": 104,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "When a claim comes in, the handler has to find the right policy wording, and remember how similar claims were settled. Here the policy clauses and past claims sit together in NebulaDB. The customer's own words find both, and an assistant drafts a coverage view with citations. The insurer is fictional.\n\nA home customer reports water coming through the living room ceiling. The plumber says the bath seal has been leaking for a while. That's the claim, in the customer's own words, filtered to the home line of business.\n\nOne SQL query. Semantic match on the narrative, and a filter on the line of business, so motor and travel wording never get in the way.\n\nPolicy wording and settled claims come back in one list. Near the top, a past claim for a leaking shower seal that was only partly paid, and the escape of water clause.\n\nWhile we read the results, I asked the coverage assistant: is this likely covered, and what's the excess?\n\nIt answers only from the clauses and claims on screen. The likely coverage position, the clauses behind it, and the excess. The decision still rests with the handler, but the reading is done.\n\nEvery source is listed under the answer, so the handler can check the wording before replying to the customer.\n\nSwitch to motor. I hit a parked car while dropping off a parcel on Saturday. The filter changes to the motor line.\n\nThe top match is a past claim from a delivery driver, declined under use of vehicle, and the use of vehicle clause itself is in the list. The customer never said business use, but the meaning is close enough to find it.\n\nAnd when the handler only wants the policy wording, one more filter on document type removes the precedent claims.\n\nClaims Assist on NebulaDB. The customer's words find the clauses and the precedents, and the handler gets a cited coverage view to check.",
+  "recordedAt": "2026-12-06"
+}

@@ -1,0 +1,100 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:05.424
+If your search and AI features run on one database server, that server is a single
+
+00:00:05.424 --> 00:00:06.507
+point of failure.
+
+00:00:06.507 --> 00:00:11.540
+NebulaDB runs as a cluster: a leader, a follower in the same region, and a copy
+
+00:00:11.540 --> 00:00:12.751
+in a second region.
+
+00:00:12.751 --> 00:00:16.701
+This tab shows that cluster live, straight from the admin API.
+
+00:00:17.166 --> 00:00:19.921
+At the top is the node this page is talking to.
+
+00:00:19.921 --> 00:00:24.376
+It is the leader, it lives in the us-east-1 region, and it takes the writes.
+
+00:00:24.376 --> 00:00:29.534
+The line underneath is its write-ahead log position, the point every other copy follows.
+
+00:00:30.181 --> 00:00:31.522
+Below it are the peers.
+
+00:00:31.522 --> 00:00:34.670
+A follower in the same region, and a node in region B.
+
+00:00:34.670 --> 00:00:39.918
+The leader probes each one and reports whether it is healthy, how many documents it holds,
+
+00:00:39.918 --> 00:00:41.550
+and how quickly it answered.
+
+00:00:42.039 --> 00:00:44.838
+The document counts are the quick integrity check.
+
+00:00:44.838 --> 00:00:49.373
+When the peers hold the same number as the leader, every copy is serving the same
+
+00:00:49.373 --> 00:00:49.653
+data.
+
+00:00:50.138 --> 00:00:56.576
+Cross-region replication, called X D C R, tails the leader's write-ahead log into the other region
+
+00:00:56.576 --> 00:00:57.430
+over g R P C.
+
+00:00:57.430 --> 00:01:02.028
+Each remote shows its health, its g R P C endpoint, and a count of the
+
+00:01:02.028 --> 00:01:03.539
+records it has applied.
+
+00:01:03.539 --> 00:01:08.531
+The point: if a whole region goes dark, the other region still holds a copy.
+
+00:01:09.019 --> 00:01:13.415
+Replication lag shows whether this node is behind the leader's tip, in bytes.
+
+00:01:13.415 --> 00:01:18.496
+On a follower, a growing number here is the early warning before users see stale answers.
+
+00:01:18.965 --> 00:01:20.956
+And this is the failover control.
+
+00:01:20.956 --> 00:01:24.454
+Promote follower asks the follower to take over as leader.
+
+00:01:24.454 --> 00:01:28.858
+It is a real operation on a live cluster, so we are not pressing it here.
+
+00:01:28.858 --> 00:01:33.624
+It asks for confirmation first, and it is meant for when the leader is down, or
+
+00:01:33.624 --> 00:01:35.373
+for a planned failover drill.
+
+00:01:35.859 --> 00:01:38.018
+Nothing on this page is simulated.
+
+00:01:38.018 --> 00:01:44.116
+Open Show me what's happening, and you see the real calls: cluster nodes and replication, polled
+
+00:01:44.116 --> 00:01:47.228
+every few seconds, with their status and timings.
+
+00:01:47.690 --> 00:01:52.098
+A leader, a follower, and a second region, all visible in one place.
+
+00:01:52.098 --> 00:01:57.414
+You can see the cluster is healthy before anyone asks, and fail over when you need
+
+00:01:57.414 --> 00:01:57.608
+to.

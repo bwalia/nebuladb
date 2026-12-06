@@ -1,0 +1,55 @@
+{
+  "slug": "admin-explain-audit",
+  "title": "Admin: EXPLAIN, Audit and Slow Queries",
+  "topic": "Cluster & ops",
+  "tags": [
+    "admin",
+    "explain",
+    "query plan",
+    "audit log",
+    "slow queries",
+    "durability",
+    "buckets",
+    "observability"
+  ],
+  "summary": "The operator's view of NebulaDB: durable storage, live bucket stats, EXPLAIN plans for semantic SQL, the slowest queries since boot and an audit log of every write.",
+  "tab": "admin",
+  "hash": null,
+  "level": "Demo",
+  "duration": 116,
+  "src": "/videos/admin-explain-audit.mp4",
+  "poster": "/videos/posters/admin-explain-audit.jpg",
+  "captions": "/videos/captions/admin-explain-audit.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 14,
+      "title": "Durability"
+    },
+    {
+      "t": 39,
+      "title": "Buckets"
+    },
+    {
+      "t": 51,
+      "title": "EXPLAIN a semantic query"
+    },
+    {
+      "t": 77,
+      "title": "Slow queries"
+    },
+    {
+      "t": 89,
+      "title": "Audit log"
+    },
+    {
+      "t": 103,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "When a database powers your search and AI features, someone has to answer the hard questions. Is every write safe on disk? Why was that query slow? Who changed what? The Admin tab answers all three, live.\n\nFirst, durability. This server is persistent. Every write goes to a write-ahead log on disk before it returns. You can see the log's segments and size, and where the data lives.\n\nTake snapshot and Compact WAL are the two routine maintenance actions. A snapshot copies the state to disk, and compaction drops log segments the snapshot already covers. We leave them alone on this shared cluster.\n\nBuckets lists every collection with its live document count and the metadata keys its documents carry. It is the quickest way to see what the business has actually loaded, and which fields you can filter on.\n\nEXPLAIN plans a query without running it. Take this one: documents about D N S failover, only in the E U region, ten rows.\n\nThe plan shows exactly how NebulaDB splits it. The semantic match becomes a vector search on the content column. The region condition becomes an exact filter. And the limit tells retrieval how many results to ask for. One SQL query, both kinds of search.\n\nSlow queries keeps the worst offenders since boot, slowest first, with their timing, row count and full SQL. When someone says search feels slow, this is where you look first.\n\nAnd the audit log records every mutating request, newest first: when, the status, the method, the path, and who sent it. Searches, document writes and bulk loads all land here as they happen.\n\nDurable writes, a plan for every query, the slowest queries, and a record of every change. Everything an operator needs, in one tab, straight from the database.",
+  "recordedAt": "2026-12-06"
+}

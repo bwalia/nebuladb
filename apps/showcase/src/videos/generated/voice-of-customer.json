@@ -1,0 +1,49 @@
+{
+  "slug": "voice-of-customer",
+  "title": "Voice of Customer",
+  "topic": "Industry use cases",
+  "tags": [
+    "customer feedback",
+    "reviews",
+    "sentiment",
+    "product analytics",
+    "support tickets",
+    "no llm"
+  ],
+  "summary": "Type a theme in plain English and NebulaDB pulls the nearest reviews across app stores, tickets, surveys and social, with sentiment, rating and product mix worked out from them. No language model involved.",
+  "tab": "voc",
+  "hash": null,
+  "level": "Demo",
+  "duration": 99,
+  "src": "/videos/voice-of-customer.mp4",
+  "poster": "/videos/posters/voice-of-customer.jpg",
+  "captions": "/videos/captions/voice-of-customer.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 23,
+      "title": "Type a theme"
+    },
+    {
+      "t": 47,
+      "title": "The theme in numbers"
+    },
+    {
+      "t": 60,
+      "title": "Focus on one product"
+    },
+    {
+      "t": 75,
+      "title": "Support tickets only"
+    },
+    {
+      "t": 88,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Customer feedback arrives everywhere. App store reviews, support tickets, surveys, social posts. Product teams want to know: how big is this complaint, and which product is it about? Here every review is a vector in NebulaDB. Type a theme, and the nearest reviews become the evidence. No language model involved. The reviews are invented.\n\nThe theme: battery drains much faster than it used to. No product filter, so every product and channel is searched.\n\nAgain, one SQL query: semantic match on the theme.\n\nThe nearest reviews come from different products and channels. A watch review, an earbuds review, a social post about the app. The words differ, but they all describe battery drain.\n\nThe breakdown is simple counting over the ten nearest reviews. Sentiment split, average rating, which products the theme touches, and the most representative quotes. Every number comes straight from the reviews on the left.\n\nNow focus. The app team asks whether the redesign is hurting. The theme is the new update moved features and made it slower, filtered to the app only.\n\nThe breakdown now covers the app alone, with the quotes the team needs to read.\n\nAnd for the hardware team, the same idea, filtered to support tickets: hardware faults needing a replacement.\n\nOnly tickets come back, and the breakdown shows how these customers feel, and which devices are failing.\n\nVoice of customer on NebulaDB. Type a theme, filter by product or channel, and see how big it is, with the quotes to prove it.",
+  "recordedAt": "2026-12-06"
+}

@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:01.343
+Can I work abroad?
+
+00:00:01.343 --> 00:00:02.993
+Who approves this expense?
+
+00:00:02.993 --> 00:00:09.214
+People ask the same policy questions every week, and the answers are spread across handbooks owned
+
+00:00:09.214 --> 00:00:10.420
+by different teams.
+
+00:00:10.420 --> 00:00:13.530
+Policy Desk answers from the policies themselves.
+
+00:00:14.017 --> 00:00:19.116
+An employee asks: can I work from Spain for three weeks next quarter, and do I
+
+00:00:19.116 --> 00:00:20.032
+need approval?
+
+00:00:20.032 --> 00:00:23.366
+The scenario also sets the department filter to HR.
+
+00:00:23.857 --> 00:00:26.242
+Find policies runs one SQL query.
+
+00:00:26.242 --> 00:00:30.577
+Semantic match on the policy text, and department equals HR.
+
+00:00:30.577 --> 00:00:34.768
+The filter is part of the same query, not a separate step.
+
+00:00:35.222 --> 00:00:38.401
+The matching clauses come back ranked by similarity.
+
+00:00:38.401 --> 00:00:42.987
+The top one is the flexible and remote working policy, owned by People Ops.
+
+00:00:43.453 --> 00:00:47.087
+Now ask the policy advisor to summarise the approval steps.
+
+00:00:47.087 --> 00:00:49.242
+It answers only from these clauses.
+
+00:00:49.242 --> 00:00:52.999
+If they don't cover the question, it says who to ask instead.
+
+00:00:53.464 --> 00:00:58.880
+The answer comes back with the policy clauses it read listed underneath, so anyone can check
+
+00:00:58.880 --> 00:00:59.940
+the exact wording.
+
+00:01:00.396 --> 00:01:05.088
+A different question: my laptop was stolen on a train, what do I do in the
+
+00:01:05.088 --> 00:01:05.785
+first hour?
+
+00:01:05.785 --> 00:01:10.477
+The filter moves to security, and the security policies come back instead.
+
+00:01:10.967 --> 00:01:16.619
+Policy answers grounded on your own handbooks, filtered by department in one SQL query.
+
+00:01:16.619 --> 00:01:20.452
+Fewer tickets for People Ops, and answers people can check.

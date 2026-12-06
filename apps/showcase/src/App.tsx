@@ -40,6 +40,8 @@ import { LookalikeTab } from "./tabs/LookalikeTab";
 import { FraudTab } from "./tabs/FraudTab";
 import { RecommendTab } from "./tabs/RecommendTab";
 import { BlogTab } from "./tabs/BlogTab";
+import { VideosTab } from "./videos/VideosTab";
+import { VIDEOS, videoForTab, videoHref, mmss } from "./videos/catalog";
 import { CockpitPage, ensureCockpitPath, isCockpitPath } from "./cockpit/CockpitPage";
 import { SourceHomeTab } from "./source/SourceHomeTab";
 import { FinderTab } from "./source/FinderTab";
@@ -65,6 +67,7 @@ import { priorArtSpec } from "./usecases/specs/priorArt";
 import { voiceOfCustomerSpec } from "./usecases/specs/voiceOfCustomer";
 
 type TabId =
+  | "videos"
   | "labs"
   | "engagement"
   | "visaagent"
@@ -139,6 +142,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { id: "executive", label: "Executive demo", hint: "The 5-minute story", icon: "★", group: "home" },
   { id: "labs", label: "Labs", hint: "Hands-on search, RAG and reasoning experiments on business data — schools, care homes, visas, farming and more", icon: "⚗", group: "home" },
+  { id: "videos", label: "Videos", hint: `${VIDEOS.length} narrated walkthroughs: semantic LLM cache, vector search, SQL, hybrid, RAG and every business use case`, icon: "▶", group: "home" },
   { id: "blog", label: "Engineering blog", hint: "Notes from running NebulaDB in production", icon: "✎", group: "home" },
   { id: "overview", label: "Overview", hint: "Cluster summary", icon: "◎", group: "home" },
   { id: "documents", label: "Documents", hint: "Ingest + chunk + embed", icon: "❏", group: "data" },
@@ -212,6 +216,7 @@ function tabFromHash(): TabId | null {
   const h = window.location.hash;
   if (h.startsWith("#/blog")) return "blog";
   if (h.startsWith("#/labs")) return "labs";
+  if (h.startsWith("#/videos")) return "videos";
   if (h.startsWith("#/cockpit")) return "cockpit";
   const m = /^#\/tab\/([a-z]+)/.exec(h);
   return m && NAV.some((t) => t.id === m[1]) ? (m[1] as TabId) : null;
@@ -376,6 +381,12 @@ export function App() {
             if (id !== "labs" && window.location.hash.startsWith("#/labs")) {
               history.replaceState(null, "", window.location.pathname + window.location.search);
             }
+            if (id === "videos") {
+              // The sidebar item always opens the library, not the last video.
+              window.location.hash = "#/videos";
+            } else if (window.location.hash.startsWith("#/videos")) {
+              history.replaceState(null, "", window.location.pathname + window.location.search);
+            }
             setTab(id);
           }}
         />
@@ -389,6 +400,16 @@ export function App() {
                   {active.label}
                 </h2>
                 <p className="mt-1 text-sm text-gray-500 dark:text-muted">{active.hint}</p>
+                {(() => {
+                  const v = tab === "videos" ? undefined : videoForTab(tab);
+                  return (
+                    v && (
+                      <a href={videoHref(v.slug)} className="btn-secondary !text-xs mt-3 inline-flex items-center gap-1.5">
+                        <span aria-hidden>▶</span> Watch the video <span className="opacity-60">{mmss(v.duration)}</span>
+                      </a>
+                    )
+                  );
+                })()}
               </div>
             )}
             {(active?.group === "apps" || active?.group === "source" || active?.group === "industry") && health && /mock/i.test(health.model) && (
@@ -415,6 +436,7 @@ export function App() {
                 />
               )}
               {tab === "blog" && <BlogTab />}
+              {tab === "videos" && <VideosTab />}
               {tab === "labs" && <LabsTab />}
               {tab === "visaagent" && <VisaAgentTab />}
               {tab === "jiraagent" && <JiraAgentTab />}

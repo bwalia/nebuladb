@@ -1,0 +1,50 @@
+{
+  "slug": "fraud-neighbours",
+  "title": "Fraud Neighbours",
+  "topic": "Vector search",
+  "tags": [
+    "fraud",
+    "transaction monitoring",
+    "risk scoring",
+    "nearest neighbours",
+    "payments",
+    "card not present",
+    "explainable"
+  ],
+  "summary": "Score a fraud alert by finding the most similar labelled transactions and letting them vote, weighted by similarity, with no language model involved.",
+  "tab": "fraud",
+  "hash": null,
+  "level": "Demo",
+  "duration": 104,
+  "src": "/videos/fraud-neighbours.mp4",
+  "poster": "/videos/posters/fraud-neighbours.jpg",
+  "captions": "/videos/captions/fraud-neighbours.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 17,
+      "title": "An alert comes in"
+    },
+    {
+      "t": 35,
+      "title": "The neighbours vote"
+    },
+    {
+      "t": 57,
+      "title": "Filter the history"
+    },
+    {
+      "t": 73,
+      "title": "A familiar trip"
+    },
+    {
+      "t": 92,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "A fraud analyst's first question about any alert is: have we seen this before? Here NebulaDB answers it. It finds the past transactions that look most like the alert, and lets their fraud and legit labels vote. Fast, explainable, and no language model.\n\nAn alert: seventeen hundred and sixty pounds of electronics, card not present, shipping to a freight forwarder, on an account that is three hours old.\n\nScore alert sends one query: semantic match on the alert text, against a bucket of transactions your team has already labelled.\n\nThe nearest neighbours are past card-not-present electronics frauds, each with its similarity. The top eight vote, weighted by similarity squared, so close matches count most.\n\nAcross all channels the neighbourhood is mixed: mostly fraud, some cases still under review, a little legit. Not enough for a firm call, so the verdict is review.\n\nAn analyst knows this was an online purchase. Tick card-not-present only, and score it again. The query gains a channel filter.\n\nIn-store transactions drop out of the neighbourhood, and the fraud share rises past the bar. The verdict flips to fraud.\n\nCompare a different alert: an airline ticket at Heathrow, paid by chip and PIN, on a device the customer has used before. Score it against all channels.\n\nNow the nearest neighbour is a legitimate card-present purchase, and legit outweighs fraud. Still not decisive, so a person takes a quick look.\n\nEvery verdict comes with the past cases behind it, so analysts can see why. One query, a transparent vote, and no model to explain to the regulator.",
+  "recordedAt": "2026-12-06"
+}

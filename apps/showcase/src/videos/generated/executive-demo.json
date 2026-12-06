@@ -1,0 +1,55 @@
+{
+  "slug": "executive-demo",
+  "title": "NebulaDB in five minutes",
+  "topic": "Overview",
+  "tags": [
+    "overview",
+    "executive demo",
+    "what is nebuladb",
+    "vector database",
+    "sql",
+    "rag",
+    "ai agents",
+    "enterprise ai"
+  ],
+  "summary": "What NebulaDB is — one database for documents, vectors, SQL, RAG and agents — and a tour of the executive dashboard: live statistics, how the pieces fit, the real corpus and the API calls behind it.",
+  "tab": "executive",
+  "hash": null,
+  "level": "Demo",
+  "duration": 123,
+  "src": "/videos/executive-demo.mp4",
+  "poster": "/videos/posters/executive-demo.jpg",
+  "captions": "/videos/captions/executive-demo.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 16,
+      "title": "One database for enterprise AI"
+    },
+    {
+      "t": 45,
+      "title": "Live numbers, labelled honestly"
+    },
+    {
+      "t": 66,
+      "title": "How the pieces fit"
+    },
+    {
+      "t": 87,
+      "title": "Real data, kept safe"
+    },
+    {
+      "t": 97,
+      "title": "Nothing hidden"
+    },
+    {
+      "t": 112,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "NebulaDB is one database for enterprise AI. Documents, vectors, SQL and cited AI answers live in a single engine, so there's no separate document store, vector database and search service to keep in sync. Here's the short story.\n\nThe executive demo opens with the promise: store, search and automate your data with SQL, JSON, vectors, RAG and AI agents, on one cluster.\n\nThe bar at the top is live: the embedding model this server runs, its vector size, and how many documents it holds right now.\n\nEach button opens a working demo on the same engine: cited answers, fraud neighbours, recommendations, support desks and AI agents.\n\nLive statistics refresh every five seconds. Documents, embeddings and RAG queries come straight from the server, and each tile names the endpoint it read.\n\nCluster-wide figures one node can't measure, like queries per second, come from a simulator, and are badged simulated. Nothing here passes off an invented number as a measurement.\n\nHere's how it fits together. Documents, tickets and policies go into NebulaDB. The same corpus is queried as SQL, JSON and vectors. Retrieval blends keyword and vector search, RAG turns the best passages into answers with citations, and AI agents call it all as tools, over MCP.\n\nThe corpus panel lists the real buckets on this server, with live chunk counts. Next to it, durability: storage is persistent, with a write-ahead log.\n\nTo see the machinery, open: show me what's happening. It lists the real API calls this page just made.\n\nOpen one, and there's the raw server response: the model, the vector size and the document count. Every number here can be checked.\n\nOne engine for documents, vectors, SQL, retrieval and agents. Pick any video in the library to see each piece in detail.",
+  "recordedAt": "2026-12-06"
+}
