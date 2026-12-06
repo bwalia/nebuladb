@@ -11,6 +11,7 @@
 #    memory cap. All runner services and every docker container live here.
 #  - docker: live-restore (restart without stopping containers) and
 #    cgroup-parent=ci.slice.
+#  - THP madvise (tmpfiles.d): stops kcompactd burning a core.
 #  - ci-reaper.timer: every 10 min, remove compose one-off containers older
 #    than MAX_AGE and kill stale `docker system prune`.
 set -euo pipefail
@@ -51,6 +52,8 @@ OnUnitActiveSec=10min
 [Install]
 WantedBy=timers.target
 UNIT
+install -m 0644 "$here/nebuladb-thp.conf" /etc/tmpfiles.d/nebuladb-thp.conf
+systemd-tmpfiles --create /etc/tmpfiles.d/nebuladb-thp.conf
 systemctl daemon-reload
 systemctl start ci.slice
 systemctl enable --now ci-reaper.timer
