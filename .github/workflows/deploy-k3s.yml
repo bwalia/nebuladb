@@ -408,7 +408,9 @@ jobs:
           set -euo pipefail
           IMG="${DOCKERHUB_NAMESPACE}/nebula-showcase:${{ steps.tag.outputs.tag }}"
           CONF=deploy/helm/nebuladb/files/showcase/default.conf.template
-          SHA=$(sha256sum "$CONF" | cut -c1-16)
+          # Self-hosted runners include macOS, which has shasum but no sha256sum.
+          sha16() { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi | cut -c1-16; }
+          SHA=$(sha16 <"$CONF")
           before=$(kubectl -n "$TARGET_ENV" get deploy nebuladb -o jsonpath='{.metadata.generation}')
           # The pod mounts its nginx template from this ConfigMap, which
           # overrides the image's copy, so ship it too (incident
@@ -470,7 +472,7 @@ jobs:
                 | del(.status)' >/tmp/showcase-deploy.json
           kubectl -n "$TARGET_ENV" replace -f /tmp/showcase-deploy.json
           kubectl -n "$TARGET_ENV" rollout status deploy/nebuladb-showcase --timeout=5m
-          live=$(kubectl -n "$TARGET_ENV" get configmap nebuladb-showcase-nginx -o jsonpath='{.data.default\.conf\.template}' | sha256sum | cut -c1-16)
+          live=$(kubectl -n "$TARGET_ENV" get configmap nebuladb-showcase-nginx -o jsonpath='{.data.default\.conf\.template}' | sha16)
           [ "$live" = "$SHA" ] || { echo "live nginx config $live != repo $SHA" >&2; exit 1; }
           after=$(kubectl -n "$TARGET_ENV" get deploy nebuladb -o jsonpath='{.metadata.generation}')
           [ "$before" = "$after" ] || { echo "database Deployment changed during a showcase-only deploy" >&2; exit 1; }

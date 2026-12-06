@@ -371,6 +371,20 @@ server {
         proxy_read_timeout 600s;
     }
 
+    # Video library media (public/videos: mp4, posters, WebVTT captions).
+    # nginx's stock mime.types has no .vtt, and browsers drop a caption
+    # track served as application/octet-stream. Re-recordings keep their
+    # file names, so cache for an hour rather than forever.
+    location /videos/ {
+        types {
+            video/mp4  mp4;
+            image/jpeg jpg;
+            text/vtt   vtt;
+        }
+        add_header Cache-Control "public, max-age=3600" always;
+        try_files $uri =404;
+    }
+
     # Single-page app: anything that isn't a real file resolves to
     # index.html so client-side navigation works on deep links.
     # `/cockpit` (Mission Control) is intentionally NOT auth-exempt —
