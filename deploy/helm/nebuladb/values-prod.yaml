@@ -280,6 +280,29 @@ showcase:
         label: Workstation Shop EE
         origins:
           - https://shop.workstationai.ee
+      ws_266178f3a019f80f:
+        host: www.workstation.tw
+        label: Workstation TW
+        origins:
+          - https://www.workstation.tw
+          - https://workstation.tw
+      ws_5e8be592d3326956:
+        host: www.workstationai.ch
+        label: Workstation AI CH
+        origins:
+          - https://www.workstationai.ch
+          - https://workstationai.ch
+      ws_c735620511a1128a:
+        host: www.workstationai.com.au
+        label: Workstation AI AU
+        origins:
+          - https://www.workstationai.com.au
+          - https://workstationai.com.au
+      ws_ef02537b6242cae9:
+        host: shop.workstationai.com.au
+        label: Workstation Shop AU
+        origins:
+          - https://shop.workstationai.com.au
       ws_3f4017043fbb01be:
         host: daybook.co.uk
         label: Daybook
