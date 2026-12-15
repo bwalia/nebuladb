@@ -126,28 +126,31 @@ function tagKeys(p) {
   );
 }
 
-export function titleTokens(title) {
+/** Title words (>= 3 chars, minus stopwords and `ignore`, e.g. the brand name every post shares). */
+export function titleTokens(title, ignore = []) {
+  const skip = new Set(ignore.map((w) => String(w).toLowerCase()));
   return new Set(
     String(title || "")
       .toLowerCase()
       .split(/[^\p{L}\p{N}]+/u)
-      .filter((w) => w.length >= 3 && !STOPWORDS.has(w)),
+      .filter((w) => w.length >= 3 && !STOPWORDS.has(w) && !skip.has(w)),
   );
 }
 
 /**
  * Score other posts against `current`: shared tag/category = 3, shared title token = 1,
  * recency breaks ties. Score 0 is dropped (never pad with unrelated posts).
+ * `ignoreWords`: title words that every post shares (the brand), so they never count.
  */
-export function relatedPosts(current, posts, n = 5) {
+export function relatedPosts(current, posts, n = 5, { ignoreWords = [] } = {}) {
   const cTags = tagKeys(current);
-  const cTokens = titleTokens(current.title);
+  const cTokens = titleTokens(current.title, ignoreWords);
   return posts
     .filter((p) => p.slug !== current.slug)
     .map((p) => {
       let score = 0;
       for (const t of tagKeys(p)) if (cTags.has(t)) score += 3;
-      for (const w of titleTokens(p.title)) if (cTokens.has(w)) score += 1;
+      for (const w of titleTokens(p.title, ignoreWords)) if (cTokens.has(w)) score += 1;
       return { post: p, score, date: parseDate(p.published_at) || new Date(0) };
     })
     .filter((x) => x.score > 0)

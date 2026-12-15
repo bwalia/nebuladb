@@ -162,7 +162,7 @@ function recentWeeksNav(ctx, activeWeek) {
 }
 
 function relatedNav(post, posts) {
-  const rel = relatedPosts(post, posts, 5);
+  const rel = relatedPosts(post, posts, 5, { ignoreWords: CONFIG.ignoreTitleWords || [] });
   const pages = relatedSitePages(post, CONFIG.relatedPages, 3);
   if (!rel.length && !pages.length) return "";
   return `<nav class="sb-section sb-related" aria-label="Related links">

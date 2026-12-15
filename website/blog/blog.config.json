@@ -2,6 +2,7 @@
   "siteUrl": "https://nebuladb.net",
   "blogPath": "/blog/",
   "archivePageSize": 20,
+  "ignoreTitleWords": ["nebuladb"],
   "relatedPages": [
     {
       "keywords": ["kubernetes", "operator", "helm", "storage", "pvc", "deployment"],

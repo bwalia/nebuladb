@@ -53,6 +53,15 @@ test("relatedPosts scores tags (3) and title tokens (1), drops zero, excludes se
   assert.deepEqual(relatedPosts(posts[3], posts, 5), []); // nothing in common
 });
 
+test("relatedPosts ignoreWords: a shared brand word alone is not relevance", () => {
+  const brand = [
+    { slug: "x", title: "NebulaDB follower PVC", published_at: "2026-11-19", tags: [] },
+    { slug: "y", title: "NebulaDB's memory per document", published_at: "2026-10-31", tags: [] },
+  ];
+  assert.deepEqual(relatedPosts(brand[0], brand, 5).map((p) => p.slug), ["y"]);
+  assert.deepEqual(relatedPosts(brand[0], brand, 5, { ignoreWords: ["nebuladb"] }), []);
+});
+
 test("relatedSitePages matches keyword map against tags/title", () => {
   const map = [{ keywords: ["ios"], title: "iOS", url: "x" }, { keywords: ["helm"], title: "Helm", url: "y" }];
   assert.deepEqual(relatedSitePages(posts[2], map).map((p) => p.title), ["iOS"]);
