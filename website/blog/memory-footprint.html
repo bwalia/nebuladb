@@ -23,10 +23,25 @@
       } catch (_) {}
     })();
   </script>
+  <script type="application/json" id="blog-post-meta">
+  {
+    "title": "How we cut NebulaDB's memory per document by a third",
+    "date": "2026-10-31",
+    "category": "Performance",
+    "tags": [
+      "Memory",
+      "Rust",
+      "Production",
+      "Kubernetes"
+    ],
+    "excerpt": "Measuring where 4.3 KB per document went, three fixes (compact documents, one key index, trimming growth slack) and a memory-profile flag. Region-b fell from 25 to 21 GiB in prod while holding more data."
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/site.css" />
+  <link rel="stylesheet" href="/assets/blog.css" />
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -86,14 +101,21 @@
       </div>
     </section>
 
-    <article class="section post">
-      <div class="wrap">
-
-        <h2>The problem: memory tracks documents, not traffic</h2>
+    <div class="section post-section">
+      <div class="wrap blog-layout">
+        <article class="post">
+<!-- blog:toc-mobile -->
+<details class="toc-mobile">
+  <summary>On this page</summary>
+  <nav class="toc-nav" aria-label="On this page"><ul class="toc-list"><li class="toc-l2"><a href="#the-problem-memory-tracks-documents-not-traffic">The problem: memory tracks documents, not traffic</a></li><li class="toc-l2"><a href="#measure-first">Measure first</a></li><li class="toc-l2"><a href="#change-1-store-documents-compactly-647-b-per-doc">Change 1: store documents compactly (−647 B per doc)</a></li><li class="toc-l2"><a href="#change-2-one-key-index-instead-of-two-100-b-per-doc">Change 2: one key index instead of two (−100 B per doc)</a></li><li class="toc-l2"><a href="#change-3-give-back-the-slack-478-b-per-doc">Change 3: give back the slack (−478 B per doc)</a></li><li class="toc-l2"><a href="#one-flag-nebula-memory-profile">One flag: NEBULA_MEMORY_PROFILE</a></li><li class="toc-l2"><a href="#what-production-shows">What production shows</a></li><li class="toc-l2"><a href="#why-its-still-hungrier-than-couchbase">Why it's still hungrier than Couchbase</a></li><li class="toc-l2"><a href="#what-wed-tell-another-team">What we'd tell another team</a></li></ul></nav>
+</details>
+<!-- /blog:toc-mobile -->
+<!-- blog:body -->
+        <h2 id="the-problem-memory-tracks-documents-not-traffic">The problem: memory tracks documents, not traffic</h2>
         <p>Our production cluster holds about 6.5 million documents, mostly UK Companies House records and sales leads. The second-region replica, <code>region-b</code>, serves almost no traffic, but it was holding <strong>25 GiB</strong>. Almost all of that was heap, not cache the kernel could take back.</p>
         <p>That told us something useful: queries weren't the cost. Every document lives in RAM for the life of the process, so idle memory was about <strong>4.3 KB per document</strong>, and it would keep growing with the data.</p>
 
-        <h2>Measure first</h2>
+        <h2 id="measure-first">Measure first</h2>
         <p>We took a 1-in-1000 sample of prod documents (8,317 of them) and loaded them into a fresh index under a test allocator that counts live bytes. An average document has 370 bytes of text, 341 bytes of JSON metadata and about 45 distinct search terms. Then we asked where the bytes went:</p>
         <div class="table-wrap"><table class="compare">
           <thead><tr><th>Part</th><th>Bytes per doc</th><th>Notes</th></tr></thead>
@@ -106,24 +128,24 @@
           </tbody>
         </table></div>
 
-        <h2>Change 1: store documents compactly (−647 B per doc)</h2>
+        <h2 id="change-1-store-documents-compactly-647-b-per-doc">Change 1: store documents compactly (−647 B per doc)</h2>
         <p>Metadata was held as a <code>serde_json::Value</code> tree, with a map node and two heap allocations per field. That's several times the size of the 341-byte JSON text it came from. Now each document keeps its metadata <strong>as that compact JSON text</strong> and parses it only when something needs the value: the top-k hits of a search, a document fetch or an export.</p>
         <p>Two smaller fixes went with it. Every document in a bucket now shares one copy of the bucket name instead of carrying its own <code>"companies_house"</code>. And immutable strings dropped their spare capacity.</p>
         <p>The public API didn't change, and neither did the snapshot file format. The snapshot writer now copies the stored JSON straight to disk instead of re-serialising every document. A byte-for-byte test makes sure old snapshot files still load.</p>
         <p><strong>Result: 3,418 → 2,771 bytes per doc (−19%).</strong> <a href="https://github.com/bwalia/nebuladb/pull/166">PR #166</a></p>
 
-        <h2>Change 2: one key index instead of two (−100 B per doc)</h2>
+        <h2 id="change-2-one-key-index-instead-of-two-100-b-per-doc">Change 2: one key index instead of two (−100 B per doc)</h2>
         <p>Lookups by <code>(bucket, id)</code> went through a flat map keyed by two owned strings, and a second map kept a set of ids per bucket. We merged them into one nested map: bucket → id → internal id. Each bucket name is now stored once, the extra set is gone, and lookups no longer allocate a key on every call.</p>
         <p>A side benefit: about a dozen hand-written "keep the key map in sync" lines are gone. One function now owns the key index, so it can't drift away from the documents.</p>
         <p><strong>Result: 2,771 → 2,671 bytes per doc.</strong> <a href="https://github.com/bwalia/nebuladb/pull/167">PR #167</a></p>
 
-        <h2>Change 3: give back the slack (−478 B per doc)</h2>
+        <h2 id="change-3-give-back-the-slack-478-b-per-doc">Change 3: give back the slack (−478 B per doc)</h2>
         <p>Rust's <code>Vec</code> doubles its capacity when it fills, and it never shrinks on its own. The vector graph has one small neighbour list per node, and the keyword index has one posting list per term. That's millions of small lists, and on a long-running node many of them are half empty: a node that briefly held 33 links keeps room for 64.</p>
         <p>The new trim pass shrinks those lists to fit and drops postings that lazy deletion left behind. It works in batches of 20,000 and releases the lock between batches, so a request waits at most a few milliseconds and the trim can run on a node that's serving traffic. Search results are bit-for-bit identical, which the tests check.</p>
         <p><strong>A measurement trap we nearly fell into.</strong> Our first trim also shrank the big flat arrays, and the counter said it saved 1,178 B per doc. But a byte counter can't tell resident memory from address space. The unused tail of a large allocation is never written, so the OS never backs it with memory. Shrinking it saves nothing real and copies gigabytes while holding a lock. We dropped that part and measured again. The honest number is <strong>478 B per doc</strong>.</p>
         <p><strong>Result: 2,754 → 2,276 bytes per doc on a node that had seen churn.</strong> <a href="https://github.com/bwalia/nebuladb/pull/168">PR #168</a></p>
 
-        <h2>One flag: <code>NEBULA_MEMORY_PROFILE</code></h2>
+        <h2 id="one-flag-nebula-memory-profile">One flag: <code>NEBULA_MEMORY_PROFILE</code></h2>
         <div class="table-wrap"><table class="compare">
           <thead><tr><th>Profile</th><th>Allocator</th><th>Trim</th></tr></thead>
           <tbody>
@@ -139,7 +161,7 @@
     NEBULA_MEMORY_PROFILE: "small"   # or "fast" for a bulk-ingest node</pre>
         </div>
 
-        <h2>What production shows</h2>
+        <h2 id="what-production-shows">What production shows</h2>
         <p>Only the first change is in production so far. After we deployed it and re-loaded region-b from the leader's snapshot:</p>
         <div class="table-wrap"><table class="compare">
           <thead><tr><th>Pod</th><th>Before</th><th>After</th></tr></thead>
@@ -150,7 +172,7 @@
         </table></div>
         <p>Region-b is the clean comparison: an idle node, the same measure before and after, and a 21% drop per document. That matches the 19% the test predicted. The leader's drop is bigger, but don't read it as all from this change. It was also restarted (clearing four days of allocator fragmentation), and it's still running a background re-embedding job.</p>
 
-        <h2>Why it's still hungrier than Couchbase</h2>
+        <h2 id="why-its-still-hungrier-than-couchbase">Why it's still hungrier than Couchbase</h2>
         <p>Couchbase gives each bucket a RAM quota. Hot data stays in memory, colder data is evicted to disk, and a full quota means slower reads, not a crash. Most search engines also keep their indexes on disk and let the OS cache them. NebulaDB has no disk tier yet. Every document, every posting and every vector is held in RAM, and the pod limit is the only ceiling.</p>
         <p>Only about 1 KB per document (the vector and its graph links) really needs to be in RAM for fast search. The rest is a design choice we can revisit. Next, biggest saving first:</p>
         <ol>
@@ -161,7 +183,7 @@
         </ol>
         <p>Together these should land around 1.2 KB per document, about 8 GB for today's corpus against the 25 GB we started from. We'll measure each one on real data, the same way, before we claim it.</p>
 
-        <h2>What we'd tell another team</h2>
+        <h2 id="what-wed-tell-another-team">What we'd tell another team</h2>
         <ul>
           <li><strong>Find the idle baseline.</strong> A replica that serves no traffic shows you what the data costs on its own.</li>
           <li><strong>Measure on a real sample,</strong> not synthetic data. Templated text and metadata trees behave nothing like random strings.</li>
@@ -169,8 +191,40 @@
           <li><strong>Keep formats stable.</strong> Every change here kept the snapshot format, with a test to prove it, so rollback was always a plain redeploy.</li>
         </ul>
         <p class="stats-note">Full numbers, the runbook and the open work are in the <a href="https://github.com/bwalia/nebuladb/blob/main/docs/technotes/memory-footprint-and-deploy-downtime.md">memory technote</a>.</p>
+<!-- /blog:body -->
+        </article>
+<!-- blog:sidebar -->
+<aside class="blog-sidebar" aria-label="Blog sidebar">
+    <nav class="sb-section sb-toc toc-nav" aria-label="On this page">
+      <h2 class="sb-title">On this page</h2>
+      <ul class="toc-list"><li class="toc-l2"><a href="#the-problem-memory-tracks-documents-not-traffic">The problem: memory tracks documents, not traffic</a></li><li class="toc-l2"><a href="#measure-first">Measure first</a></li><li class="toc-l2"><a href="#change-1-store-documents-compactly-647-b-per-doc">Change 1: store documents compactly (−647 B per doc)</a></li><li class="toc-l2"><a href="#change-2-one-key-index-instead-of-two-100-b-per-doc">Change 2: one key index instead of two (−100 B per doc)</a></li><li class="toc-l2"><a href="#change-3-give-back-the-slack-478-b-per-doc">Change 3: give back the slack (−478 B per doc)</a></li><li class="toc-l2"><a href="#one-flag-nebula-memory-profile">One flag: NEBULA_MEMORY_PROFILE</a></li><li class="toc-l2"><a href="#what-production-shows">What production shows</a></li><li class="toc-l2"><a href="#why-its-still-hungrier-than-couchbase">Why it's still hungrier than Couchbase</a></li><li class="toc-l2"><a href="#what-wed-tell-another-team">What we'd tell another team</a></li></ul>
+    </nav>
+    <nav class="sb-section sb-archive" aria-label="Blog archive">
+      <h2 class="sb-title">Blog archive</h2>
+      <ul class="sb-periods">
+        <li class="sb-row"><span class="sb-k">This week</span><span>Week of 14 Dec 2026</span><span class="sb-count" aria-label="0 posts">0</span></li>
+        <li class="sb-row"><span class="sb-k">This month</span><span>December 2026</span><span class="sb-count" aria-label="0 posts">0</span></li>
+      </ul>
+      <ul class="sb-years">
+        <li class="sb-year is-active">
+          <div class="sb-row"><button type="button" class="sb-toggle" aria-expanded="true" aria-controls="sb-year-2026" aria-label="Show months in 2026"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><a href="/blog/archive/2026/">2026</a><span class="sb-count" aria-label="2 posts">2</span></div>
+          <ul class="sb-months" id="sb-year-2026"><li class="sb-row"><a href="/blog/archive/2026/11/">November</a><span class="sb-count" aria-label="1 post">1</span></li><li class="sb-row is-active"><a href="/blog/archive/2026/10/" aria-current="true">October</a><span class="sb-count" aria-label="1 post">1</span></li></ul>
+        </li>
+      </ul>
+    </nav>
+    <nav class="sb-section" aria-label="Recent weeks">
+      <h2 class="sb-title">Recent weeks</h2>
+      <ul><li class="sb-row"><a href="/blog/archive/week/2026-11-16/">Week of 16 Nov 2026</a><span class="sb-count" aria-label="1 post">1</span></li><li class="sb-row"><a href="/blog/archive/week/2026-10-26/">Week of 26 Oct 2026</a><span class="sb-count" aria-label="1 post">1</span></li></ul>
+    </nav>
+    <div class="sb-section sb-full"><a class="sb-full-link" href="/blog/archive/">View full archive &rarr;</a></div>
+    <nav class="sb-section sb-related" aria-label="Related links">
+      <h2 class="sb-title">Related links</h2>
+      <ul><li><a href="/blog/follower-pvc-recreate.html">Recreating a NebulaDB follower PVC on a larger node</a><time datetime="2026-11-19">19 Nov 2026</time></li><li class="sb-site"><a href="/features.html#k8s">Kubernetes and deployment</a></li><li class="sb-site"><a href="/features.html#ops">Observability and reliability</a></li><li class="sb-site"><a href="/#why-rust">Why Rust</a></li></ul>
+    </nav>
+  </aside>
+<!-- /blog:sidebar -->
       </div>
-    </article>
+    </div>
 
     <section class="night" aria-labelledby="cta-title">
       <div class="wrap">
@@ -238,5 +292,6 @@
   </footer>
 
   <script src="/assets/site.js" defer></script>
+  <script src="/assets/blog-sidebar.js" defer></script>
 </body>
 </html>
