@@ -23,10 +23,19 @@
       } catch (_) {}
     })();
   </script>
+  <script type="application/json" id="blog-post-meta">
+  {
+    "title": "Recreating a NebulaDB follower PVC on a larger node",
+    "date": "2026-11-19",
+    "category": "Ops",
+    "excerpt": "A ~20&nbsp;GB snapshot bootstrap finished, then the follower CrashLoop'd with exit&nbsp;137. local-path had pinned the volume to a 32&nbsp;Gi node — delete the PVC, bind on a larger machine, raise the limit, bootstrap again."
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/site.css" />
+  <link rel="stylesheet" href="/assets/blog.css" />
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -86,15 +95,22 @@
       </div>
     </section>
 
-    <article class="section post">
-      <div class="wrap">
-
-        <h2>The misleading success</h2>
+    <div class="section post-section">
+      <div class="wrap blog-layout">
+        <article class="post">
+<!-- blog:toc-mobile -->
+<details class="toc-mobile">
+  <summary>On this page</summary>
+  <nav class="toc-nav" aria-label="On this page"><ul class="toc-list"><li class="toc-l2"><a href="#the-misleading-success">The misleading success</a></li><li class="toc-l2"><a href="#why-32-gi-was-never-enough">Why 32 Gi was never enough</a></li><li class="toc-l2"><a href="#the-rule-recreate-the-pvc">The rule: recreate the PVC</a></li><li class="toc-l2"><a href="#what-we-parked-and-what-done-looks-like">What we parked, and what “done” looks like</a></li><li class="toc-l2"><a href="#lessons">Lessons</a></li></ul></nav>
+</details>
+<!-- /blog:toc-mobile -->
+<!-- blog:body -->
+        <h2 id="the-misleading-success">The misleading success</h2>
         <p>NebulaDB’s within-region follower is a warm standby for the leader. Compaction means it cannot catch up from WAL alone after a long gap, so we bootstrap it from a leader <code>.nsnap</code> with <code>scripts/bootstrap_region_mirror.sh</code>.</p>
         <p>On 18 November that script did its job: freeze a private copy of the live snapshot on the leader, SHA-256 it, stream every chunk to the follower PVC, seed the resume cursor, scale the Deployment to 1. Then verification failed with <code>container not found ("server")</code> — because the server container was already in CrashLoopBackOff.</p>
         <p>Logs showed the familiar boot line: listening on <code>:8080</code>, serving 503 until recovery completes. Minutes later, exit&nbsp;137. That is the kernel OOM-killer, not a corrupt snapshot.</p>
 
-        <h2>Why 32&nbsp;Gi was never enough</h2>
+        <h2 id="why-32-gi-was-never-enough">Why 32&nbsp;Gi was never enough</h2>
         <p>NebulaDB keeps the working index in RAM. A follower that holds the full corpus needs roughly the <strong>same working set as the leader</strong>, plus headroom for snapshot load peaks. Our prod leader is capped at <strong>96&nbsp;Gi</strong>. The follower Deployment still said <strong>32&nbsp;Gi</strong>.</p>
         <div class="table-wrap"><table class="compare">
           <thead><tr><th>Role</th><th>Memory limit</th><th>Node</th><th>Allocatable RAM (approx.)</th></tr></thead>
@@ -106,7 +122,7 @@
         </table></div>
         <p>Raising the follower limit alone would not have helped. The data volume uses Kubernetes <strong>local-path</strong> storage. Once bound, the PVC is annotated with the selected node. Ours was pinned to <code>debian002</code> — a machine that simply does not have 64&nbsp;Gi free.</p>
 
-        <h2>The rule: recreate the PVC</h2>
+        <h2 id="the-rule-recreate-the-pvc">The rule: recreate the PVC</h2>
         <p>local-path volumes do not migrate. To put the follower on a larger node you must:</p>
         <ol>
           <li>Scale the follower to <strong>0</strong> (stop the crash loop).</li>
@@ -118,11 +134,11 @@
         </ol>
         <p>Skip deleting the PVC and you get either another OOM on the small node, or a Pending pod fighting volume affinity.</p>
 
-        <h2>What we parked, and what “done” looks like</h2>
+        <h2 id="what-we-parked-and-what-done-looks-like">What we parked, and what “done” looks like</h2>
         <p>We left <code>ha.withinRegion.followers: 0</code> behaviour in place operationally — replicas at 0 — so debian002 stopped thrashing and neighbouring workloads stayed stable. The leader kept serving.</p>
         <p>Bring-back is complete when: the new PVC’s selected-node is the large machine, the follower Pod is Ready, healthz returns 200 (not endless 503), and RSS sits comfortably under the new limit after recovery.</p>
 
-        <h2>Lessons</h2>
+        <h2 id="lessons">Lessons</h2>
         <ul>
           <li><strong>Bootstrap success ≠ follower health.</strong> Chunk SHA checks prove the bytes landed; recovery still needs RAM to load them.</li>
           <li><strong>Match peer RAM to the leader’s limit</strong>, not to last week’s RSS. Snapshot peaks are higher.</li>
@@ -135,8 +151,40 @@
           <a class="btn btn-secondary" href="/blog/memory-footprint.html">Memory per document</a>
           <a class="btn btn-secondary" href="https://github.com/bwalia/nebuladb/blob/main/scripts/bootstrap_region_mirror.sh">bootstrap_region_mirror.sh</a>
         </div>
+<!-- /blog:body -->
+        </article>
+<!-- blog:sidebar -->
+<aside class="blog-sidebar" aria-label="Blog sidebar">
+    <nav class="sb-section sb-toc toc-nav" aria-label="On this page">
+      <h2 class="sb-title">On this page</h2>
+      <ul class="toc-list"><li class="toc-l2"><a href="#the-misleading-success">The misleading success</a></li><li class="toc-l2"><a href="#why-32-gi-was-never-enough">Why 32 Gi was never enough</a></li><li class="toc-l2"><a href="#the-rule-recreate-the-pvc">The rule: recreate the PVC</a></li><li class="toc-l2"><a href="#what-we-parked-and-what-done-looks-like">What we parked, and what “done” looks like</a></li><li class="toc-l2"><a href="#lessons">Lessons</a></li></ul>
+    </nav>
+    <nav class="sb-section sb-archive" aria-label="Blog archive">
+      <h2 class="sb-title">Blog archive</h2>
+      <ul class="sb-periods">
+        <li class="sb-row"><span class="sb-k">This week</span><span>Week of 14 Dec 2026</span><span class="sb-count" aria-label="0 posts">0</span></li>
+        <li class="sb-row"><span class="sb-k">This month</span><span>December 2026</span><span class="sb-count" aria-label="0 posts">0</span></li>
+      </ul>
+      <ul class="sb-years">
+        <li class="sb-year is-active">
+          <div class="sb-row"><button type="button" class="sb-toggle" aria-expanded="true" aria-controls="sb-year-2026" aria-label="Show months in 2026"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><a href="/blog/archive/2026/">2026</a><span class="sb-count" aria-label="2 posts">2</span></div>
+          <ul class="sb-months" id="sb-year-2026"><li class="sb-row is-active"><a href="/blog/archive/2026/11/" aria-current="true">November</a><span class="sb-count" aria-label="1 post">1</span></li><li class="sb-row"><a href="/blog/archive/2026/10/">October</a><span class="sb-count" aria-label="1 post">1</span></li></ul>
+        </li>
+      </ul>
+    </nav>
+    <nav class="sb-section" aria-label="Recent weeks">
+      <h2 class="sb-title">Recent weeks</h2>
+      <ul><li class="sb-row"><a href="/blog/archive/week/2026-11-16/">Week of 16 Nov 2026</a><span class="sb-count" aria-label="1 post">1</span></li><li class="sb-row"><a href="/blog/archive/week/2026-10-26/">Week of 26 Oct 2026</a><span class="sb-count" aria-label="1 post">1</span></li></ul>
+    </nav>
+    <div class="sb-section sb-full"><a class="sb-full-link" href="/blog/archive/">View full archive &rarr;</a></div>
+    <nav class="sb-section sb-related" aria-label="Related links">
+      <h2 class="sb-title">Related links</h2>
+      <ul><li class="sb-site"><a href="/features.html#k8s">Kubernetes and deployment</a></li><li class="sb-site"><a href="/features.html#ha">High availability and multi-region</a></li><li class="sb-site"><a href="/features.html#ops">Observability and reliability</a></li></ul>
+    </nav>
+  </aside>
+<!-- /blog:sidebar -->
       </div>
-    </article>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -191,5 +239,6 @@
   </footer>
 
   <script src="/assets/site.js" defer></script>
+  <script src="/assets/blog-sidebar.js" defer></script>
 </body>
 </html>

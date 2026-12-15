@@ -70,6 +70,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      # Refresh the blog sidebar / archive pages / posts.json / sitemap so
+      # "This week" and "This month" match the publish date. Dependency-free.
+      - name: Build blog sidebar and archive
+        run: node website/blog/build-blog.mjs
+
       - name: Check links to local files
         run: |
           set -euo pipefail
