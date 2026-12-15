@@ -155,6 +155,8 @@
   .sb-toggle { width: 44px; height: 44px; }
   .sb-months { padding-left: 52px !important; }
   .toc-list a, .sb-related li a { display: flex; align-items: center; min-height: 44px; }
+  .sb-row > a { align-self: stretch; display: flex; align-items: center; }
+  .sb-full-link { display: inline-flex; align-items: center; min-height: 44px; }
   .chip:not(.chip-static), .pager a { min-height: 44px; }
 }
 
