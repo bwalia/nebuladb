@@ -3,6 +3,15 @@
 # secret differ per environment.
 
 server:
+  # The leader's local-path PV is pinned to ubuntu001, which is cordoned
+  # (control-plane laptop, kept off the scheduler since 2026-12-04). Without
+  # this the restarted leader stays Pending and every deploy hits its
+  # progress deadline. The PV pins the pod to that node anyway, so this only
+  # lets it come back where its data already is.
+  tolerations:
+    - key: node.kubernetes.io/unschedulable
+      operator: Exists
+      effect: NoSchedule
   image:
     repository: bwalia/nebula-server
     tag: "latest"

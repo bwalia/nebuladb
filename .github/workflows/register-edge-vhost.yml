@@ -139,7 +139,10 @@ jobs:
           WSL_PASS: ${{ secrets.WSLPROXY_ADMIN_PASSWORD }}
           FILES: ${{ steps.files.outputs.files }}
           ZONE: nebuladb.net
-          CNAME_TARGET: lon1.pop0.uk
+          # Repo variable EDGE_CNAME_TARGET moves every nebuladb host to the
+          # other POP (e.g. lon2.pop0.uk while lon1 is down). Without it this
+          # scheduled run would put the hosts back on a dead POP every 30 min.
+          CNAME_TARGET: ${{ vars.EDGE_CNAME_TARGET || 'lon1.pop0.uk' }}
         run: |
           set -euo pipefail
           for f in $FILES; do
@@ -305,6 +308,13 @@ jobs:
           if [ -z "$rels" ]; then echo "no lon1-tagged servers in this run"; exit 0; fi
           if [ -z "${SSH_KEY:-}" ]; then
             echo "::warning::EDGE_LON1_SSH_KEY not set — lon1 not updated for: $(echo $rels)"
+            exit 0
+          fi
+          # cp.pop0.uk (previous step) is the source of truth and syncs to
+          # both POPs; this push is a fallback. An unreachable lon1 must not
+          # fail the run, or the job is red the whole time lon1 is down.
+          if ! nc -z -w 10 lon1.pop0.uk 22 2>/dev/null; then
+            echo "::warning::lon1.pop0.uk:22 unreachable — skipping the lon1 fallback install (cp syncs the POPs)"
             exit 0
           fi
           install -m 700 -d ~/.ssh
