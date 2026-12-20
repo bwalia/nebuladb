@@ -1,23 +1,54 @@
 {{- if .Values.serviceMonitor.enabled -}}
 # ServiceMonitor for Prometheus Operator / kube-prometheus-stack.
-# Only rendered when the CRD is available in the cluster — we don't
-# try to install the CRD ourselves, that's the operator's job.
+# Only rendered when enabled — we don't install the CRD ourselves,
+# that's the operator's job.
+#
+# Scrapes every server tier in-cluster (leader, follower, region-b) on
+# the REST port's /metrics, which is unauthenticated inside the cluster.
+# The Grafana dashboards (deploy/grafana/dashboards) select on
+# service="nebula-server" and role=leader|follower|region-b, so the
+# relabelings below map the Service's component label onto those.
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   name: {{ include "nebuladb.fullname" . }}
   labels:
-    {{- include "nebuladb.server.selectorLabels" . | nindent 4 }}
     {{- include "nebuladb.labels" . | nindent 4 }}
+    app.kubernetes.io/component: server
     {{- with .Values.serviceMonitor.labels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
 spec:
   selector:
     matchLabels:
-      {{- include "nebuladb.server.selectorLabels" . | nindent 6 }}
+      {{- include "nebuladb.selectorLabels" . | nindent 6 }}
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values: [server, server-follower, server-region-b]
   endpoints:
     - port: rest
       path: /metrics
       interval: {{ .Values.serviceMonitor.interval }}
+      relabelings:
+        - targetLabel: job
+          replacement: {{ .Values.serviceMonitor.jobLabel | quote }}
+        - targetLabel: service
+          replacement: {{ .Values.serviceMonitor.jobLabel | quote }}
+        - sourceLabels: [__meta_kubernetes_service_label_app_kubernetes_io_component]
+          regex: server
+          targetLabel: role
+          replacement: leader
+        - sourceLabels: [__meta_kubernetes_service_label_app_kubernetes_io_component]
+          regex: server-follower
+          targetLabel: role
+          replacement: follower
+        - sourceLabels: [__meta_kubernetes_service_label_app_kubernetes_io_component]
+          regex: server-region-b
+          targetLabel: role
+          replacement: region-b
+        {{- range $k, $v := .Values.serviceMonitor.targetLabels }}
+        - targetLabel: {{ $k }}
+          replacement: {{ $v | quote }}
+        {{- end }}
 {{- end -}}

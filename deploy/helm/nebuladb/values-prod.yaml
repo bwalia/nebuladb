@@ -175,6 +175,16 @@ apiIngress:
   readFailover:
     enabled: true
 
+# In-cluster Prometheus scrape for the Grafana "NebulaDB" dashboards
+# (grafana.workstation.co.uk). Replaces the obs stack's static job that
+# scraped https://showcase.nebuladb.net/metrics, which broke once the
+# showcase put /metrics behind its sign-in (302 -> /login, HTML).
+serviceMonitor:
+  enabled: true
+  interval: 30s
+  targetLabels:
+    cluster: nebuladb-prod
+
 showcase:
   enabled: true
   image:
