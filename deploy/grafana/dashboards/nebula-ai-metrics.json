@@ -226,7 +226,7 @@
         "name": "role",
         "type": "custom",
         "label": "Role",
-        "query": "leader,follower",
+        "query": "leader,follower,region-b",
         "includeAll": true,
         "multi": true,
         "allValue": ".*",
@@ -250,6 +250,11 @@
             "selected": false,
             "text": "follower",
             "value": "follower"
+          },
+          {
+            "selected": false,
+            "text": "region-b",
+            "value": "region-b"
           }
         ]
       }

@@ -499,6 +499,11 @@ serviceMonitor:
   # Additional labels merged onto the ServiceMonitor so
   # kube-prometheus-stack's `serviceMonitorSelector` picks it up.
   labels: {}
+  # `job` and `service` label on every scraped series. The Grafana
+  # dashboards select on service="nebula-server".
+  jobLabel: nebula-server
+  # Constant labels added to every target, e.g. {cluster: nebuladb-prod}.
+  targetLabels: {}
 
 # ---------------------------------------------------------------------------
 # App secrets via External Secrets Operator (wslvault) — mirrors beacon
