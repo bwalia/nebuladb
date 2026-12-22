@@ -152,7 +152,15 @@ impl nebula_grpc::follower::CursorStore for TeeCursorStore {
     fn load(
         &self,
     ) -> Result<Option<nebula_wal::WalCursor>, nebula_grpc::follower::CursorStoreError> {
-        self.durable.load()
+        let loaded = self.durable.load()?;
+        // Seed the snapshot with the resume point. Without this a
+        // restarted follower reports (0,0) until the leader sends a
+        // new record, so /healthz/caught-up stays 503 forever behind an
+        // idle leader and the staged rollout hangs on its catch-up gate.
+        if let Some(c) = loaded {
+            self.snapshot.store(c.segment_seq, c.byte_offset);
+        }
+        Ok(loaded)
     }
 
     fn save(
@@ -655,5 +663,46 @@ impl AppState {
     pub fn with_resource_manager(mut self, manager: Arc<nebula_resource::ResourceManager>) -> Self {
         self.resource = manager;
         self
+    }
+}
+
+#[cfg(test)]
+mod tee_cursor_tests {
+    use super::*;
+    use nebula_grpc::follower::{CursorStore, FileCursorStore};
+    use nebula_wal::WalCursor;
+
+    /// A restarted follower must report its persisted resume point
+    /// straight away, not (0,0) until the leader writes again.
+    #[test]
+    fn load_seeds_snapshot_from_durable_cursor() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("follower.cursor");
+        let c = WalCursor {
+            segment_seq: 479,
+            byte_offset: 12_345,
+        };
+        FileCursorStore::new(&path).save(c).unwrap();
+
+        let snapshot = Arc::new(FollowerCursor::default());
+        let tee = TeeCursorStore {
+            durable: Arc::new(FileCursorStore::new(&path)),
+            snapshot: Arc::clone(&snapshot),
+        };
+        assert_eq!(snapshot.load(), (0, 0));
+        assert_eq!(tee.load().unwrap(), Some(c));
+        assert_eq!(snapshot.load(), (479, 12_345));
+    }
+
+    #[test]
+    fn load_without_durable_cursor_leaves_snapshot_unset() {
+        let dir = tempfile::tempdir().unwrap();
+        let snapshot = Arc::new(FollowerCursor::default());
+        let tee = TeeCursorStore {
+            durable: Arc::new(FileCursorStore::new(dir.path().join("none.cursor"))),
+            snapshot: Arc::clone(&snapshot),
+        };
+        assert_eq!(tee.load().unwrap(), None);
+        assert_eq!(snapshot.load(), (0, 0));
     }
 }

@@ -70,18 +70,15 @@ metadata:
 spec:
   entryPoints: {{- toYaml ($rf.entryPoints | default (list "web" "websecure")) | nindent 4 }}
   routes:
+    # The rule MUST render on one line: Traefik's rule parser rejects
+    # newlines ("expected ')', found newline") and silently drops the
+    # route, which sent every read to the leader-only route below and
+    # turned each leader restart into a full API outage. A `>-` block
+    # does not help: YAML keeps newlines on more-indented lines.
+    {{- $readPosts := list "Path(`/api/v1/query`)" "Path(`/api/v1/query/explain`)" "Path(`/api/v1/ai/search`)" "Path(`/api/v1/vector/search`)" "Path(`/api/v1/companies-house/search`)" "Path(`/api/v1/shop/products/search`)" "PathRegexp(`^/api/v1/.*/docs/search$`)" }}
     - kind: Rule
       priority: 100
-      match: >-
-        Host(`{{ required "apiIngress.host is required" .Values.apiIngress.host }}`)
-        && PathPrefix(`/api/v1`)
-        && (Method(`GET`) || Method(`HEAD`)
-            || (Method(`POST`) && (
-                 Path(`/api/v1/query`) || Path(`/api/v1/query/explain`)
-                 || Path(`/api/v1/ai/search`) || Path(`/api/v1/vector/search`)
-                 || Path(`/api/v1/companies-house/search`)
-                 || Path(`/api/v1/shop/products/search`)
-                 || PathRegexp(`^/api/v1/.*/docs/search$`))))
+      match: {{ printf "Host(`%s`) && PathPrefix(`/api/v1`) && (Method(`GET`) || Method(`HEAD`) || (Method(`POST`) && (%s)))" (required "apiIngress.host is required" .Values.apiIngress.host) (join " || " $readPosts) | quote }}
       services:
         - name: {{ $fullName }}-api-read-0
           kind: TraefikService
