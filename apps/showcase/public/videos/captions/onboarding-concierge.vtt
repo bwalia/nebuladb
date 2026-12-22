@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:03.654
+A new starter's first week is full of small questions.
+
+00:00:03.654 --> 00:00:05.190
+How do I get on the VPN?
+
+00:00:05.190 --> 00:00:06.341
+Where is the code?
+
+00:00:06.341 --> 00:00:07.173
+Who do I ask?
+
+00:00:07.173 --> 00:00:11.523
+Onboarding Concierge answers them from the handbook, for their role.
+
+00:00:12.283 --> 00:00:14.225
+A new engineer starts today.
+
+00:00:14.225 --> 00:00:22.062
+They get a day-one checklist: laptop, sign-in and security, payroll, benefits, and their development environment.
+
+00:00:22.599 --> 00:00:24.569
+The checklist follows the role.
+
+00:00:24.569 --> 00:00:29.969
+Switch to sales, and the developer setup is replaced by a CRM and territory briefing.
+
+00:00:30.441 --> 00:00:31.753
+Back to engineering.
+
+00:00:31.753 --> 00:00:33.392
+Tick items off as you go.
+
+00:00:33.908 --> 00:00:38.979
+Now a question: how do I get GitHub access and clone the platform monorepo?
+
+00:00:38.979 --> 00:00:41.346
+Search handbook runs one SQL query.
+
+00:00:41.346 --> 00:00:46.891
+Semantic match on the text, and the audience must be engineering, or company-wide.
+
+00:00:47.391 --> 00:00:50.409
+So a new engineer never gets the sales playbook.
+
+00:00:50.409 --> 00:00:55.565
+The top hit is the engineering day-one setup guide, followed by company-wide docs.
+
+00:00:56.032 --> 00:00:59.763
+Then ask the concierge: what should I do before lunch on day one?
+
+00:00:59.763 --> 00:01:02.116
+It answers from those handbook hits only.
+
+00:01:07.461 --> 00:01:12.310
+The answer is concrete about tools and who to ask, with the handbook pages it read
+
+00:01:12.310 --> 00:01:13.375
+listed underneath.
+
+00:01:13.375 --> 00:01:16.805
+Fewer interruptions for the team, and a faster first week.
+
+00:01:17.338 --> 00:01:22.479
+A checklist for each role, and a concierge that answers from the right part of the
+
+00:01:22.479 --> 00:01:25.050
+handbook, with one SQL query in NebulaDB.

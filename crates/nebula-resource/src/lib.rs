@@ -14,14 +14,19 @@
 //!   through atomics so hot-path consumers (the write gate reads mode
 //!   on every mutation) pay one `Relaxed` load, never a lock.
 
+pub mod budget;
 pub mod probe;
 
-use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use parking_lot::Mutex;
 use serde::Serialize;
 
+pub use budget::{
+    Admission, AdmitReason, BudgetConfig, CgroupMemorySampler, EstimateSource, MemoryBudget,
+    MemoryReading, MemorySampler, MemoryStatus, PeakTracker, WantsReason,
+};
 pub use probe::{Prober, ResourceSample};
 
 /// Pressure on one resource dimension.
@@ -253,6 +258,9 @@ struct ManagerInner {
     /// consecutive samples it has held.
     candidate: OperatingMode,
     candidate_streak: u32,
+    /// Consecutive samples with memory at `Critical` (ingest throttle
+    /// debounce).
+    memory_critical_streak: u32,
     transitions: Vec<ModeTransition>,
 }
 
@@ -263,6 +271,8 @@ pub struct ResourceManager {
     thresholds: Thresholds,
     mode: AtomicU8,
     transitions_total: AtomicU64,
+    /// Debounced "memory is critical": bulk/upsert ingest answers 429.
+    ingest_throttled: AtomicBool,
     inner: Mutex<ManagerInner>,
 }
 
@@ -272,11 +282,13 @@ impl ResourceManager {
             thresholds,
             mode: AtomicU8::new(OperatingMode::Normal as u8),
             transitions_total: AtomicU64::new(0),
+            ingest_throttled: AtomicBool::new(false),
             inner: Mutex::new(ManagerInner {
                 levels: PressureLevels::default(),
                 last_sample: ResourceSample::default(),
                 candidate: OperatingMode::Normal,
                 candidate_streak: 0,
+                memory_critical_streak: 0,
                 transitions: Vec::new(),
             }),
         }
@@ -292,6 +304,26 @@ impl ResourceManager {
         self.mode() == OperatingMode::DiskCritical
     }
 
+    /// True when ingest (bulk and single upserts) should be refused
+    /// with 429 + `Retry-After` because memory is critical (design 0015
+    /// Phase 3). Engages after `debounce_samples` consecutive samples at
+    /// `Critical`; releases as soon as the level drops below `Critical`
+    /// (the classifier's 93%/88% hysteresis band already prevents
+    /// flapping). Reads are never throttled. One relaxed load.
+    pub fn ingest_throttled(&self) -> bool {
+        self.ingest_throttled.load(Ordering::Relaxed)
+    }
+
+    /// Memory pressure level from the latest sample (with hysteresis);
+    /// `None` when there is no cgroup limit to measure against.
+    pub fn memory_level(&self) -> Option<PressureLevel> {
+        self.inner.lock().levels.memory
+    }
+
+    pub fn thresholds(&self) -> &Thresholds {
+        &self.thresholds
+    }
+
     pub fn transitions_total(&self) -> u64 {
         self.transitions_total.load(Ordering::Relaxed)
     }
@@ -303,6 +335,7 @@ impl ResourceManager {
         let mut inner = self.inner.lock();
         inner.levels = derive_levels(&sample, &inner.levels, &self.thresholds);
         inner.last_sample = sample;
+        self.update_ingest_throttle(&mut inner);
         let target = derive_mode(&inner.levels);
         let current = self.mode();
 
@@ -342,6 +375,22 @@ impl ResourceManager {
         });
         inner.candidate_streak = 0;
         target
+    }
+
+    fn update_ingest_throttle(&self, inner: &mut ManagerInner) {
+        let critical = inner.levels.memory == Some(PressureLevel::Critical);
+        inner.memory_critical_streak = if critical {
+            inner.memory_critical_streak.saturating_add(1)
+        } else {
+            0
+        };
+        let engage = inner.memory_critical_streak >= self.thresholds.debounce_samples.max(1);
+        let was = self.ingest_throttled.swap(engage, Ordering::Relaxed);
+        if engage && !was {
+            tracing::warn!("memory critical: ingest throttled (429 + Retry-After)");
+        } else if !engage && was {
+            tracing::info!("memory below critical: ingest throttle released");
+        }
     }
 
     /// Snapshot for `/admin/reliability` and `/metrics`: current
@@ -405,7 +454,7 @@ fn describe_cause(levels: &PressureLevels, s: &ResourceSample, target: Operating
     }
 }
 
-fn now_ms() -> u64 {
+pub(crate) fn now_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
@@ -542,6 +591,30 @@ mod tests {
         assert_eq!(snap.recent_transitions.len(), 2);
         assert_eq!(snap.recent_transitions[1].to, OperatingMode::Normal);
         assert!(snap.recent_transitions[0].cause.contains("disk free"));
+    }
+
+    #[test]
+    fn ingest_throttle_engages_on_debounced_memory_critical_only() {
+        let m = mgr();
+        // High (but not critical) memory never throttles ingest.
+        m.observe(sample(Some(0.90), None, None));
+        m.observe(sample(Some(0.90), None, None));
+        assert_eq!(m.mode(), OperatingMode::MemoryPressure);
+        assert!(!m.ingest_throttled());
+        // One critical sample is not enough.
+        m.observe(sample(Some(0.95), None, None));
+        assert!(!m.ingest_throttled());
+        m.observe(sample(Some(0.95), None, None));
+        assert!(m.ingest_throttled());
+        assert_eq!(m.memory_level(), Some(PressureLevel::Critical));
+        // Memory pressure never gates writes the way disk-critical does.
+        assert!(!m.writes_gated());
+        // Inside the critical hysteresis band (88-93%): still throttled.
+        m.observe(sample(Some(0.90), None, None));
+        assert!(m.ingest_throttled());
+        // Below the critical exit: released immediately.
+        m.observe(sample(Some(0.86), None, None));
+        assert!(!m.ingest_throttled());
     }
 
     #[test]

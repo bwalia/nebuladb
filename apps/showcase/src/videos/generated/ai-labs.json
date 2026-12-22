@@ -1,0 +1,51 @@
+{
+  "slug": "ai-labs",
+  "title": "NebulaDB Labs: Search and RAG Hands-On",
+  "topic": "RAG & agents",
+  "tags": [
+    "labs",
+    "hands-on",
+    "bm25",
+    "vector search",
+    "hybrid search",
+    "rag",
+    "citations",
+    "tutorial"
+  ],
+  "summary": "Short hands-on experiments on a business's own data: meaning versus keywords for one question, then the same model answering with and without retrieved documents.",
+  "tab": null,
+  "hash": "#/labs",
+  "level": "Demo",
+  "duration": 108,
+  "src": "/videos/ai-labs.mp4",
+  "poster": "/videos/posters/ai-labs.jpg",
+  "captions": "/videos/captions/ai-labs.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 16,
+      "title": "Pick a business"
+    },
+    {
+      "t": 29,
+      "title": "Meaning versus words"
+    },
+    {
+      "t": 55,
+      "title": "RAG, step by step"
+    },
+    {
+      "t": 79,
+      "title": "With and without the documents"
+    },
+    {
+      "t": 98,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "NebulaDB Labs are short, hands-on experiments. Each one teaches a single idea, such as search, RAG or reasoning, on a business's own invented data, against a real NebulaDB. You see what works, and what doesn't.\n\nPick a business: schools, care homes, a visa desk, farm advice and more. Every lab works with every one. Each lab says how it works, what its result doesn't show, and sets a challenge.\n\nStart with meaning versus words. A parent asks: can we take the kids to Spain for a week in March? The policy they need never says Spain or kids. It talks about leave in term time.\n\nKeyword search, on the left, matches the word take, and finds a rowing club and a phonics scheme. Vector search in NebulaDB finds both expected policies, marked in green. Hybrid fuses the two scores.\n\nNext, RAG step by step. The same model answers twice: once from memory, and once grounded in passages retrieved from NebulaDB.\n\nThe pipeline shows each stage as it runs. Safety rules are checked in code first. Then hybrid retrieval of the top five from NebulaDB, and the numbered sources within a token budget. Then the model writes both answers.\n\nSide by side. Without retrieval, there is nothing to check the answer against. With retrieval, sentences carry a citation to their source, and the lab flags any sentence or number that no source supports.\n\nBelow, the exact passages sent to the model, numbered to match the citations.\n\nLabs turn search and RAG ideas into something you can try on your own kind of business in a couple of minutes, against the real database.",
+  "recordedAt": "2026-12-06"
+}

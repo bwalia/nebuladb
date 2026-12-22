@@ -1,0 +1,54 @@
+{
+  "slug": "ai-agents-mcp-tools",
+  "title": "AI Agents Calling Tools over MCP",
+  "topic": "RAG & agents",
+  "tags": [
+    "ai agents",
+    "mcp",
+    "tool calling",
+    "multi-agent",
+    "supervisor",
+    "orchestration",
+    "sql"
+  ],
+  "summary": "Single agents and a supervisor team call real NebulaDB tools over MCP, with every step, tool, reason and response on screen.",
+  "tab": "agents",
+  "hash": null,
+  "level": "Demo",
+  "duration": 131,
+  "src": "/videos/ai-agents-mcp-tools.mp4",
+  "poster": "/videos/posters/ai-agents-mcp-tools.jpg",
+  "captions": "/videos/captions/ai-agents-mcp-tools.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 16,
+      "title": "Scripted plans, real calls"
+    },
+    {
+      "t": 30,
+      "title": "One agent, three tools"
+    },
+    {
+      "t": 53,
+      "title": "A supervisor and a team"
+    },
+    {
+      "t": 78,
+      "title": "The same pattern on business data"
+    },
+    {
+      "t": 110,
+      "title": "The tool catalogue"
+    },
+    {
+      "t": 119,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "An AI agent is only as useful as the tools it can call. Here, agents call NebulaDB through MCP, the open standard for giving models tools. They can search, run SQL and check the health of the cluster, and every call is visible.\n\nFirst, the honest bit. The banner says it plainly. No planner model chooses these steps, so the demo is repeatable. But every step calls a real MCP tool against this cluster, and what you see is what the server returned.\n\nTake the Database agent. It lists the buckets to see what data exists. It asks NebulaDB to explain a semantic SQL query before running it. Then it runs it.\n\nThree steps, three real calls, each with its timing. Open the last one, and there is the tool response: rows from a semantic match on disaster recovery, straight from the database.\n\nNow a harder question. Why has our customer API become slower? A supervisor hands parts of it to specialists. The SRE agent reads metrics, slow queries and cluster health. The Database agent checks the corpus. The RAG agent pulls the latency runbook.\n\nEach step is tagged with the agent that ran it, the tool it called, and why. Five real calls across three agents.\n\nSwitch to a business preset: a cleaning supplies firm, on demo data. Brightway wants to cut carbon by a fifth at four sites without spending more. The agents pull six months of orders, the carbon per pack, the greener swaps, and each site's delivery day.\n\nOpen the Product Advisor's step. Its one SQL query mixed meaning with hard rules: only products that replace Brightway's current lines, and only those in stock. The first row is recycled hand towels, in stock, with their carbon per unit.\n\nAnd this is the catalogue any agent on this cluster may call: search, SQL, documents, health, backups and the audit log.\n\nAgents that call real tools, on real data, with every call on screen. NebulaDB gives them search, SQL and operations through one MCP server.",
+  "recordedAt": "2026-12-06"
+}

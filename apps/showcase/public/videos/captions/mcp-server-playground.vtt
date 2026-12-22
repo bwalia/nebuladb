@@ -1,0 +1,79 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:05.222
+MCP, the Model Context Protocol, is how AI assistants plug into tools.
+
+00:00:05.222 --> 00:00:11.463
+NebulaDB ships its own MCP server, so any agent can search, query and run the database,
+
+00:00:11.463 --> 00:00:13.543
+within what its token allows.
+
+00:00:13.543 --> 00:00:16.771
+This page is a live session with that server.
+
+00:00:17.230 --> 00:00:19.165
+At the top, the live session.
+
+00:00:19.165 --> 00:00:24.904
+The browser talks through nginx to nebula MCP, which turns every tool call into a REST
+
+00:00:24.904 --> 00:00:26.039
+call on NebulaDB.
+
+00:00:26.039 --> 00:00:31.711
+The server advertises its tools, resources and prompts, each described for the model.
+
+00:00:32.175 --> 00:00:39.652
+The catalogue is exactly what the server returned, grouped by job: retrieval, SQL, documents, agent memory,
+
+00:00:39.652 --> 00:00:41.329
+operations and security.
+
+00:00:41.329 --> 00:00:46.850
+Tools that write or delete are marked, so an agent host can ask a person first.
+
+00:00:47.340 --> 00:00:48.712
+Pick semantic search.
+
+00:00:48.712 --> 00:00:51.652
+Every field comes from the tool's own schema.
+
+00:00:51.652 --> 00:00:56.812
+Scope it to the policy bucket, ask about a stolen laptop, and send a real tools
+
+00:00:56.812 --> 00:00:57.139
+call.
+
+00:00:57.734 --> 00:01:02.035
+Back come the nearest documents, with distance scores and metadata.
+
+00:01:02.035 --> 00:01:04.795
+The lost or stolen devices policy is first.
+
+00:01:05.285 --> 00:01:07.146
+The same session runs SQL.
+
+00:01:07.146 --> 00:01:13.302
+A semantic match on stolen laptop, plus a hard filter on department, in one statement.
+
+00:01:13.302 --> 00:01:15.664
+Only security policies come back.
+
+00:01:16.193 --> 00:01:19.526
+The server also ships prompts, ready-made playbooks.
+
+00:01:19.526 --> 00:01:23.948
+This one walks an agent through a cluster health check, tool by tool.
+
+00:01:24.406 --> 00:01:31.094
+And here is every JSON-RPC frame that went over the wire: listing, tool calls, prompts.
+
+00:01:31.094 --> 00:01:32.478
+Nothing simulated.
+
+00:01:32.954 --> 00:01:40.386
+One MCP server, and any agent can use NebulaDB: search, SQL, memory and operations, with reads
+
+00:01:40.386 --> 00:01:42.442
+and writes clearly marked.

@@ -308,6 +308,13 @@ jobs:
             echo "::warning::EDGE_LON1_SSH_KEY not set — lon1 not updated for: $(echo $rels)"
             exit 0
           fi
+          # cp.pop0.uk (previous step) is the source of truth and syncs to
+          # both POPs; this push is a fallback. An unreachable lon1 must not
+          # fail the run, or the job is red the whole time lon1 is down.
+          if ! nc -z -w 10 lon1.pop0.uk 22 2>/dev/null; then
+            echo "::warning::lon1.pop0.uk:22 unreachable — skipping the lon1 fallback install (cp syncs the POPs)"
+            exit 0
+          fi
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" >~/.ssh/lon1 && chmod 600 ~/.ssh/lon1
           grep -v '^#' deploy/edge/lon1.known_hosts >~/.ssh/known_hosts

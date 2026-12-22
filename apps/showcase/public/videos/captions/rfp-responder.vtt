@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:06.027
+Answering a big RFP means hundreds of questions, and most have been answered before, in a
+
+00:00:06.027 --> 00:00:08.384
+capability sheet or a past proposal.
+
+00:00:08.384 --> 00:00:13.230
+The hard part is finding the right words, and being honest about the gaps.
+
+00:00:13.230 --> 00:00:14.801
+RFP Responder does both.
+
+00:00:15.380 --> 00:00:17.089
+A bank asks about encryption.
+
+00:00:17.089 --> 00:00:21.982
+Encryption at rest and in transit, whether they can use their own keys in their AWS
+
+00:00:21.982 --> 00:00:23.986
+account, and how keys are rotated.
+
+00:00:24.508 --> 00:00:27.113
+Retrieve evidence runs two SQL queries.
+
+00:00:27.113 --> 00:00:34.126
+One searches the capability sheets, the other searches past proposals, both with semantic match, and both
+
+00:00:34.126 --> 00:00:36.330
+filtered to the security segment.
+
+00:00:36.844 --> 00:00:42.630
+The evidence is the encryption capability sheet, and a past proposal we lost, on the timeline
+
+00:00:42.630 --> 00:00:44.248
+for customer managed keys.
+
+00:00:44.248 --> 00:00:45.368
+That loss matters.
+
+00:00:45.368 --> 00:00:47.732
+It tells the writer where we are weak.
+
+00:00:48.271 --> 00:00:50.134
+Now ask for the matrix answer.
+
+00:00:50.134 --> 00:00:55.971
+The writer is told to use only this evidence, never to invent certifications or customers, and
+
+00:00:55.971 --> 00:00:57.585
+to call out gaps honestly.
+
+00:01:01.219 --> 00:01:06.979
+The draft comes back ready for the response matrix, with the documents it read listed underneath.
+
+00:01:06.979 --> 00:01:10.542
+A bid manager checks it, instead of writing it from scratch.
+
+00:01:11.073 --> 00:01:17.801
+RFP answers drafted from your own capability sheets and past proposals, wins and losses, with the
+
+00:01:17.801 --> 00:01:19.049
+evidence attached.
+
+00:01:19.049 --> 00:01:20.159
+All in NebulaDB.

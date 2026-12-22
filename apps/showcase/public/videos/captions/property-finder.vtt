@@ -1,0 +1,88 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:02.330
+Buyers don't think in tick boxes.
+
+00:00:02.330 --> 00:00:06.655
+They say: somewhere quiet, with room for an office, near a station.
+
+00:00:06.655 --> 00:00:09.560
+But they also have a budget that cannot move.
+
+00:00:09.560 --> 00:00:11.754
+Property Finder does both at once.
+
+00:00:11.754 --> 00:00:17.112
+The meaning of the brief, and hard limits on price and bedrooms, in a single query.
+
+00:00:17.112 --> 00:00:18.790
+The listings are invented.
+
+00:00:19.265 --> 00:00:23.513
+The buyer wants a proper home office and a short walk to a train station.
+
+00:00:23.513 --> 00:00:27.993
+The budget is up to five hundred thousand pounds, with at least two bedrooms.
+
+00:00:28.551 --> 00:00:30.064
+Here is the whole trick.
+
+00:00:30.064 --> 00:00:30.946
+One SQL query.
+
+00:00:30.946 --> 00:00:36.620
+Semantic match on the brief, and hard filters on price and bedrooms in the same statement.
+
+00:00:36.620 --> 00:00:38.889
+Nothing over budget can ever appear.
+
+00:00:39.417 --> 00:00:44.038
+The listings come back ranked by how well they match the brief, each with its price
+
+00:00:44.038 --> 00:00:46.543
+and energy rating, and all inside the budget.
+
+00:00:47.016 --> 00:00:50.553
+Now the buyer tightens the budget to three hundred thousand.
+
+00:00:50.553 --> 00:00:52.499
+Change one number, and run again.
+
+00:00:53.332 --> 00:00:58.622
+The query changes, and the shortlist shrinks to what they can afford, still ranked by the
+
+00:00:58.622 --> 00:00:59.275
+same brief.
+
+00:00:59.275 --> 00:01:01.831
+A keyword site would make them start again.
+
+00:01:02.292 --> 00:01:06.962
+Meanwhile, the buyer asked the property adviser which two listings fit best.
+
+00:01:07.443 --> 00:01:12.389
+It only uses the shortlisted listings, quoting their prices and features.
+
+00:01:12.389 --> 00:01:15.167
+No made-up homes, and no mortgage advice.
+
+00:01:15.645 --> 00:01:17.030
+Area is a filter too.
+
+00:01:17.030 --> 00:01:22.766
+A first-time buyer wants a modern flat near the station in Leeds, under two hundred and
+
+00:01:22.766 --> 00:01:23.755
+fifty thousand.
+
+00:01:23.755 --> 00:01:26.260
+Area, price and meaning, in one query.
+
+00:01:26.725 --> 00:01:28.521
+Property search on NebulaDB.
+
+00:01:28.521 --> 00:01:33.203
+Say what you want in your own words, keep the budget as a hard limit, and
+
+00:01:33.203 --> 00:01:35.897
+compare the shortlist, all from one query.

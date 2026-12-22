@@ -1,0 +1,54 @@
+{
+  "slug": "zero-downtime-rebalance",
+  "title": "Zero-Downtime Rebalance",
+  "topic": "Cluster & ops",
+  "tags": [
+    "rebalance",
+    "node swap",
+    "bucket export",
+    "bucket import",
+    "home region",
+    "zero downtime",
+    "migration"
+  ],
+  "summary": "The building blocks for moving data between nodes without taking the service down: live replication state, a bucket export staged for import into another region, home-region write affinity and promote.",
+  "tab": "rebalance",
+  "hash": null,
+  "level": "Demo",
+  "duration": 110,
+  "src": "/videos/zero-downtime-rebalance.mp4",
+  "poster": "/videos/posters/zero-downtime-rebalance.jpg",
+  "captions": "/videos/captions/zero-downtime-rebalance.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 16,
+      "title": "Check replication first"
+    },
+    {
+      "t": 28,
+      "title": "Export a bucket"
+    },
+    {
+      "t": 56,
+      "title": "Import into region B"
+    },
+    {
+      "t": 70,
+      "title": "Home region and promote"
+    },
+    {
+      "t": 88,
+      "title": "Under the hood"
+    },
+    {
+      "t": 99,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Sooner or later you need to move data: a node is replaced, a region is added, or a customer's data must live somewhere else. Doing that with downtime means an outage window. This tab shows the NebulaDB building blocks for moving data while the service keeps answering.\n\nBefore moving anything, check the replication state. These are the same live signals as the Cluster tab: lag, whether this node is behind, and the cross-region remotes with their health.\n\nA bucket is a collection of documents with their vectors. To move one, pick it. Here, the support knowledge base. The page also reads the bucket's home region, the region allowed to accept its writes.\n\nExport reads every document in the bucket, with its text, metadata and embedding, from the primary. It is a read, so users keep searching while it runs. The activity log shows how many documents were exported, and at which vector dimension.\n\nThe staged export can then be imported onto the primary, or onto region B through its peer route. Because the vectors travel with the documents, nothing is re-embedded. We are not pressing Import here, because this is a shared cluster.\n\nHome region is how active-active stays safe. Writes for a bucket are only accepted in its home region, and replication carries them to the others, so reads stay local. Moving a bucket's home is how traffic is switched. Promote follower covers the other case, when the leader node itself must be replaced.\n\nEvery step is a real admin API call. Open Show me what's happening, and the export appears as a plain GET on the bucket's export endpoint, with its status and timing.\n\nCheck replication, export the bucket, import it where it needs to be, and switch its home region. The data moves, and the service keeps answering.",
+  "recordedAt": "2026-12-06"
+}

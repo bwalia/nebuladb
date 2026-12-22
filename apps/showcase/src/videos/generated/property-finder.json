@@ -1,0 +1,49 @@
+{
+  "slug": "property-finder",
+  "title": "Property Finder",
+  "topic": "Industry use cases",
+  "tags": [
+    "property",
+    "real estate",
+    "home search",
+    "price filter",
+    "hybrid search",
+    "estate agents"
+  ],
+  "summary": "Describe the home you want in plain English and NebulaDB applies the meaning and hard price, bedroom and area limits in one SQL query, then an adviser compares the shortlist.",
+  "tab": "property",
+  "hash": null,
+  "level": "Demo",
+  "duration": 98,
+  "src": "/videos/property-finder.mp4",
+  "poster": "/videos/posters/property-finder.jpg",
+  "captions": "/videos/captions/property-finder.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 19,
+      "title": "A brief in plain English"
+    },
+    {
+      "t": 47,
+      "title": "Tighten the budget"
+    },
+    {
+      "t": 62,
+      "title": "Compare the shortlist"
+    },
+    {
+      "t": 76,
+      "title": "Area as a filter"
+    },
+    {
+      "t": 87,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Buyers don't think in tick boxes. They say: somewhere quiet, with room for an office, near a station. But they also have a budget that cannot move. Property Finder does both at once. The meaning of the brief, and hard limits on price and bedrooms, in a single query. The listings are invented.\n\nThe buyer wants a proper home office and a short walk to a train station. The budget is up to five hundred thousand pounds, with at least two bedrooms.\n\nHere is the whole trick. One SQL query. Semantic match on the brief, and hard filters on price and bedrooms in the same statement. Nothing over budget can ever appear.\n\nThe listings come back ranked by how well they match the brief, each with its price and energy rating, and all inside the budget.\n\nNow the buyer tightens the budget to three hundred thousand. Change one number, and run again.\n\nThe query changes, and the shortlist shrinks to what they can afford, still ranked by the same brief. A keyword site would make them start again.\n\nMeanwhile, the buyer asked the property adviser which two listings fit best.\n\nIt only uses the shortlisted listings, quoting their prices and features. No made-up homes, and no mortgage advice.\n\nArea is a filter too. A first-time buyer wants a modern flat near the station in Leeds, under two hundred and fifty thousand. Area, price and meaning, in one query.\n\nProperty search on NebulaDB. Say what you want in your own words, keep the budget as a hard limit, and compare the shortlist, all from one query.",
+  "recordedAt": "2026-12-06"
+}

@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:04.978
+On a night shift, nobody has time to scroll through a fifty-page pathway.
+
+00:00:04.978 --> 00:00:07.858
+Here a nurse asks a question in plain words.
+
+00:00:07.858 --> 00:00:14.927
+NebulaDB finds the trust's own guideline sections, and the assistant answers only from them, with citations.
+
+00:00:14.927 --> 00:00:18.396
+These pathways are illustrative, not clinical advice.
+
+00:00:18.990 --> 00:00:22.581
+A patient with suspected urinary sepsis and low blood pressure.
+
+00:00:22.581 --> 00:00:24.575
+What must happen in the first hour?
+
+00:00:24.575 --> 00:00:26.342
+Choose the scenario and run it.
+
+00:00:26.835 --> 00:00:32.466
+Retrieval is one SQL query: semantic match on the question against the trust's guideline bucket.
+
+00:00:32.466 --> 00:00:36.103
+The pipeline trace shows the rows returned and the time taken.
+
+00:00:36.673 --> 00:00:42.013
+The sepsis first-hour bundle comes out on top, well clear of everything else, even though the
+
+00:00:42.013 --> 00:00:44.080
+question never used the word bundle.
+
+00:00:44.561 --> 00:00:46.337
+Now ask the pathway assistant.
+
+00:00:46.337 --> 00:00:49.002
+It may only read the sections retrieved here.
+
+00:00:49.002 --> 00:00:54.745
+It lists the first-hour actions from the matching pathway, with citation chips that point back to
+
+00:00:54.745 --> 00:00:55.988
+the sections it read.
+
+00:01:04.463 --> 00:01:08.849
+Open the sources, and every pathway the answer was allowed to use is listed.
+
+00:01:08.849 --> 00:01:10.985
+Nothing comes from the open internet.
+
+00:01:11.497 --> 00:01:13.515
+Specialty is a plain filter.
+
+00:01:13.515 --> 00:01:17.983
+Take a COPD patient's oxygen question, limited to respiratory.
+
+00:01:17.983 --> 00:01:21.946
+The query gains one line: specialty equals respiratory.
+
+00:01:24.910 --> 00:01:30.665
+Only the respiratory pathways come back, with oxygen prescribing and target saturations first.
+
+00:01:30.665 --> 00:01:34.584
+Nothing from cardiology or paediatrics can leak into the answer.
+
+00:01:35.158 --> 00:01:41.917
+Your own pathways, found by meaning, filtered by specialty, and answered with citations a clinician can
+
+00:01:41.917 --> 00:01:43.032
+check in seconds.

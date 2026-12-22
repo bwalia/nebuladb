@@ -1,0 +1,79 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:06.528
+Recruiters lose hours on candidates who were never eligible, and keyword filters miss people who could
+
+00:00:06.528 --> 00:00:07.210
+do the job.
+
+00:00:07.210 --> 00:00:12.359
+Talent Match does both jobs at once: hard rules and meaning, in one NebulaDB query.
+
+00:00:12.818 --> 00:00:14.236
+Here is the job board.
+
+00:00:14.236 --> 00:00:19.455
+A hiring manager picks a role: a data engineer contract in Leeds, with a day rate
+
+00:00:19.455 --> 00:00:22.935
+budget, a minimum of four years, and must-have skills.
+
+00:00:23.410 --> 00:00:25.170
+Matching is one SQL query.
+
+00:00:25.170 --> 00:00:31.194
+Semantic match on the job description, and in the same WHERE clause, the hard rules: open
+
+00:00:31.194 --> 00:00:37.895
+to contract work, day rate within budget plus the stretch, years of experience, location, and right
+
+00:00:37.895 --> 00:00:38.436
+to work.
+
+00:00:39.010 --> 00:00:43.886
+The trace shows how many relevant profiles went in, and how many passed every rule.
+
+00:00:44.347 --> 00:00:50.425
+A second vector search compares the team's culture with each candidate's working style, stored as its
+
+00:00:50.425 --> 00:00:51.087
+own vector.
+
+00:00:51.087 --> 00:00:54.637
+Character is matched by meaning, not guessed from keywords.
+
+00:00:55.101 --> 00:01:01.161
+Every candidate shows why they ranked where they did: skills matched and missing, rate, start date,
+
+00:01:01.161 --> 00:01:05.507
+a bar for each facet, and warnings such as over budget or a late start.
+
+00:01:05.971 --> 00:01:11.492
+Near misses are listed too: relevant people excluded by a hard rule, with the exact rule
+
+00:01:11.492 --> 00:01:12.684
+that excluded them.
+
+00:01:13.171 --> 00:01:14.444
+The weights are yours.
+
+00:01:14.444 --> 00:01:18.610
+Drag character up, and the shortlist re-ranks instantly, in the browser.
+
+00:01:18.610 --> 00:01:23.701
+Turn on blind screening, and names are hidden from the list and from the language model.
+
+00:01:24.201 --> 00:01:26.055
+Finally, the recruiter copilot.
+
+00:01:26.055 --> 00:01:30.539
+Ask it to compare the top three, and it answers only from the job brief and
+
+00:01:30.539 --> 00:01:34.665
+the ranked shortlist, with numbered citations back to each candidate.
+
+00:01:42.300 --> 00:01:47.527
+Hard rules and meaning in one query, character fit from a second vector, a ranking you
+
+00:01:47.527 --> 00:01:50.931
+can explain, and a copilot that sticks to the shortlist.

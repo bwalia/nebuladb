@@ -1,0 +1,50 @@
+{
+  "slug": "enterprise-hybrid-search",
+  "title": "Azure AI Search–compatible hybrid search",
+  "topic": "Hybrid search",
+  "tags": [
+    "azure ai search",
+    "enterprise search",
+    "hybrid search",
+    "odata filter",
+    "bm25",
+    "search.score",
+    "migration"
+  ],
+  "summary": "Run Azure AI Search–style requests against NebulaDB: hybrid keyword-plus-vector ranking, @search.score results, an explanation of every ranking and OData filters.",
+  "tab": "enterprise",
+  "hash": null,
+  "level": "Demo",
+  "duration": 98,
+  "src": "/videos/enterprise-hybrid-search.mp4",
+  "poster": "/videos/posters/enterprise-hybrid-search.jpg",
+  "captions": "/videos/captions/enterprise-hybrid-search.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 18,
+      "title": "Same API, your data"
+    },
+    {
+      "t": 43,
+      "title": "Why each hit ranked"
+    },
+    {
+      "t": 62,
+      "title": "Filter like Azure"
+    },
+    {
+      "t": 81,
+      "title": "The raw response"
+    },
+    {
+      "t": 89,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Many teams already build on Azure AI Search. NebulaDB speaks the same API: the same search endpoint, query types, OData filters, and at-search-dot-score in the results. So an existing client can talk to NebulaDB using the requests it already sends.\n\nWe point the request at the support K B index, a help-centre knowledge base, and ask: customer was charged twice for one invoice. Query type simple, which in NebulaDB means hybrid: keyword plus vector.\n\nResults come back in Azure's shape: an id, the content, and at-search-dot-score for each hit. Invoicing articles lead, because the question mentions an invoice.\n\nExplain is on, so NebulaDB shows its working. It embedded the question, ran a vector scan and a keyword scan over the same articles, then fused the two scores, half and half.\n\nWhy ranked breaks each hit down: its vector similarity, its keyword score, and the words that matched.\n\nNow add an OData filter, category eq billing, and widen top to ten.\n\nOnly billing articles come back: refunds and credits, and plan changes. Exactly where a double charge belongs.\n\nAnd the raw JSON is what an Azure AI Search client expects: an at-odata-dot-count, and a value array of hits.\n\nAzure AI Search–compatible hybrid search, running natively on NebulaDB, with every ranking explained.",
+  "recordedAt": "2026-12-06"
+}

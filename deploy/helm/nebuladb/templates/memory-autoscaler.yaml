@@ -1,0 +1,116 @@
+{{- if .Values.memoryAutoscaler.enabled }}
+{{- $name := printf "%s-memory-autoscaler" (include "nebuladb.fullname" .) }}
+{{- $m := .Values.memoryAutoscaler }}
+# In-place memory grow/shrink for the server pods (design 0015 Phase 3).
+# Logic and rationale: files/memory-autoscale.sh. Namespaced RBAC only:
+# read pods/deployments, annotate pods, patch pods/resize.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "nebuladb.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "nebuladb.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, patch]
+  - apiGroups: [""]
+    resources: [pods/resize]
+    verbs: [patch]
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "nebuladb.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "nebuladb.labels" . | nindent 4 }}
+data:
+  memory-autoscale.sh: |
+    {{- .Files.Get "files/memory-autoscale.sh" | nindent 4 }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "nebuladb.labels" . | nindent 4 }}
+    app.kubernetes.io/component: memory-autoscaler
+spec:
+  schedule: {{ $m.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 240
+      template:
+        metadata:
+          labels:
+            {{- include "nebuladb.selectorLabels" . | nindent 12 }}
+            app.kubernetes.io/component: memory-autoscaler
+        spec:
+          serviceAccountName: {{ $name }}
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+          containers:
+            - name: autoscale
+              image: {{ $m.image | quote }}
+              command: [bash, /scripts/memory-autoscale.sh]
+              env:
+                - { name: NS, value: {{ .Release.Namespace | quote }} }
+                - { name: RELEASE, value: {{ .Release.Name | quote }} }
+                - { name: GROW_AT, value: {{ $m.growAtPercent | quote }} }
+                - { name: GROW_STEP, value: {{ $m.growStepPercent | quote }} }
+                - { name: SHRINK_AT, value: {{ $m.shrinkAtPercent | quote }} }
+                - { name: CALM_SECS, value: {{ $m.calmSeconds | quote }} }
+                - { name: DRY_RUN, value: {{ ternary "1" "0" $m.dryRun | quote }} }
+                {{- range $comp, $q := $m.ceilings }}
+                - name: CEILING_{{ $comp | upper | replace "-" "_" }}
+                  value: {{ include "nebuladb.quantityBytes" $q | quote }}
+                {{- end }}
+              resources:
+                requests: { cpu: 10m, memory: 32Mi }
+                limits: { cpu: 200m, memory: 128Mi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
+              volumeMounts:
+                - { name: scripts, mountPath: /scripts }
+                # bash here-strings need a writable TMPDIR.
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - name: tmp
+              emptyDir: { sizeLimit: 16Mi }
+            - name: scripts
+              configMap:
+                name: {{ $name }}
+{{- end }}

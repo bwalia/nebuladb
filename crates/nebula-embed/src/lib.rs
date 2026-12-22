@@ -36,6 +36,23 @@ pub enum EmbedError {
     DimensionMismatch { expected: usize, actual: usize },
 }
 
+impl EmbedError {
+    /// True when the failure says "the embedding service is unavailable
+    /// right now" rather than "this request is wrong": a network error
+    /// or timeout, a 5xx, a 429, or a garbled body. Retrying elsewhere
+    /// (or later) may succeed, and a *query* may be served lexical-only
+    /// meanwhile (design 0015). Everything else — 4xx, a dimension
+    /// mismatch, an empty batch — is a real error that another endpoint
+    /// would repeat, and must never be papered over.
+    pub fn is_unavailable(&self) -> bool {
+        match self {
+            EmbedError::Http(_) | EmbedError::Decode(_) => true,
+            EmbedError::Provider { status, .. } => *status == 429 || *status >= 500,
+            EmbedError::EmptyBatch | EmbedError::DimensionMismatch { .. } => false,
+        }
+    }
+}
+
 pub type Result<T> = std::result::Result<T, EmbedError>;
 
 /// A provider that turns text into dense vectors. Implementations must
@@ -63,5 +80,30 @@ pub trait Embedder: Send + Sync {
     async fn embed_one(&self, input: &str) -> Result<Vec<f32>> {
         let mut out = self.embed(&[input.to_string()]).await?;
         out.pop().ok_or(EmbedError::EmptyBatch)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_service_failures_count_as_unavailable() {
+        let p = |status| EmbedError::Provider {
+            status,
+            body: String::new(),
+        };
+        assert!(p(503).is_unavailable());
+        assert!(p(500).is_unavailable());
+        assert!(p(429).is_unavailable());
+        assert!(EmbedError::Decode("bad json".into()).is_unavailable());
+        assert!(!p(400).is_unavailable());
+        assert!(!p(401).is_unavailable());
+        assert!(!EmbedError::EmptyBatch.is_unavailable());
+        assert!(!EmbedError::DimensionMismatch {
+            expected: 4,
+            actual: 8
+        }
+        .is_unavailable());
     }
 }

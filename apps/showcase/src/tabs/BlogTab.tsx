@@ -6,7 +6,26 @@
  * Every number in these posts comes from the prod run it describes
  * (loader logs, /admin/reliability, kubectl). Nothing is simulated.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { BlogSidebar, TocList, type SidebarLink } from "../components/BlogSidebar";
+import {
+  archiveHref,
+  assignHeadingIds,
+  buildArchiveTree,
+  filterArchive,
+  formatDayLong,
+  formatDayShort,
+  monthName,
+  parseBlogHash,
+  postHref,
+  recentWeeks,
+  relatedPosts,
+  tokens,
+  weekLabel,
+  type ArchivePost,
+  type BlogRoute,
+  type TocEntry,
+} from "./blogArchive";
 import { BLUEPRINTS, GUIDE_BLUEPRINTS, IntentTable, RagArchitectureDiagram } from "../components/RagArchitecture";
 
 export interface PostMeta {
@@ -63,70 +82,330 @@ export function blogHref(slug: string) {
   return `${HASH_PREFIX}${slug}`;
 }
 
-function slugFromHash(): string | null {
-  const h = window.location.hash;
-  if (!h.startsWith(HASH_PREFIX)) return null;
-  const slug = h.slice(HASH_PREFIX.length);
-  return POSTS.some((p) => p.slug === slug) ? slug : null;
+/** Sidebar/archive view of a post: real fields only, the kind is its category. */
+const ARCHIVE_POSTS: (ArchivePost & { meta: PostMeta })[] = POSTS.map((p) => ({
+  slug: p.slug,
+  title: p.title,
+  date: p.date,
+  summary: p.summary,
+  meta: p,
+}));
+
+/** Title words every post shares (the brand): never a reason to relate posts. */
+const IGNORE_WORDS = ["nebuladb"];
+
+/**
+ * Showcase pages worth linking from a post, picked only when a keyword is in
+ * the post's title (configuration, not content).
+ */
+const RELATED_PAGES: { keywords: string[]; title: string; href: string }[] = [
+  { keywords: ["rag"], title: "Try it: RAG chat", href: "#/tab/rag" },
+  { keywords: ["mcp"], title: "Try it: MCP server and playground", href: "#/tab/mcp" },
+  { keywords: ["embeddings", "embedding", "vectors", "hnsw"], title: "Try it: semantic search", href: "#/tab/search" },
+  { keywords: ["cluster", "leader", "region"], title: "Cluster overview", href: "#/tab/overview" },
+];
+
+function relatedLinks(post: PostMeta): SidebarLink[] {
+  const current = ARCHIVE_POSTS.find((p) => p.slug === post.slug)!;
+  const posts = relatedPosts(current, ARCHIVE_POSTS, 5, { ignoreWords: IGNORE_WORDS }).map((p) => ({
+    title: p.title,
+    href: blogHref(p.slug),
+    date: p.date,
+  }));
+  const words = tokens(post.title, IGNORE_WORDS);
+  const pages = RELATED_PAGES.filter((pg) => pg.keywords.some((k) => words.has(k)))
+    .slice(0, 3)
+    .map(({ title, href }) => ({ title, href }));
+  return [...posts, ...pages];
+}
+
+function readRoute(): BlogRoute {
+  return parseBlogHash(window.location.hash, POSTS.map((p) => p.slug));
+}
+
+function scrollMainTop() {
+  document.querySelector("main")?.scrollTo({ top: 0 });
 }
 
 export function BlogTab() {
-  const [slug, setSlug] = useState<string | null>(() => slugFromHash());
+  const [route, setRoute] = useState<BlogRoute>(readRoute);
 
   useEffect(() => {
-    const onHash = () => setSlug(slugFromHash());
+    const onHash = () => {
+      const next = readRoute();
+      setRoute((prev) => {
+        // A new page (not just a different section of the same post) starts at the top.
+        if (!(prev.kind === "post" && next.kind === "post" && prev.slug === next.slug)) scrollMainTop();
+        return next;
+      });
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
   const open = (s: string | null) => {
     window.location.hash = s ? blogHref(s) : "#/blog";
-    setSlug(s);
-    document.querySelector("main")?.scrollTo({ top: 0 });
+    setRoute(s ? { kind: "post", slug: s, section: null } : { kind: "list" });
+    scrollMainTop();
   };
 
-  const post = POSTS.find((p) => p.slug === slug);
+  if (route.kind === "archive") return <ArchiveView route={route} />;
+  const post = route.kind === "post" ? POSTS.find((p) => p.slug === route.slug) : undefined;
   if (!post) return <PostList onOpen={open} />;
+  return <PostView key={post.slug} post={post} section={route.kind === "post" ? route.section : null} onOpen={open} />;
+}
+
+function PostView({ post, section, onOpen }: { post: PostMeta; section: string | null; onOpen: (s: string | null) => void }) {
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [toc, setToc] = useState<TocEntry[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const related = useMemo(() => relatedLinks(post), [post]);
+  const year = Number(post.date.slice(0, 4));
+  const month = Number(post.date.slice(5, 7));
+
+  // Give every H2/H3 of the rendered post a stable id and build the TOC from them.
+  useLayoutEffect(() => {
+    const root = bodyRef.current;
+    if (!root) return;
+    const els = Array.from(root.querySelectorAll<HTMLHeadingElement>("h2, h3"));
+    const entries = assignHeadingIds(
+      els.map((el) => ({ level: Number(el.tagName[1]), text: el.textContent ?? "", id: el.id || null })),
+    );
+    els.forEach((el, i) => {
+      el.id = entries[i].id;
+    });
+    setToc(entries);
+  }, [post.slug]);
+
+  // Deep link to a section: #/blog/<slug>#<id>
+  useEffect(() => {
+    if (!section || !toc.length) return;
+    const el = document.getElementById(section);
+    if (el) {
+      el.scrollIntoView({ block: "start" });
+      setActiveId(section);
+    }
+  }, [section, toc]);
+
+  // Active section: the first heading inside the reading band of the scrolling <main>.
+  useEffect(() => {
+    if (toc.length < 2 || !("IntersectionObserver" in window)) return;
+    const els = toc.map((t) => document.getElementById(t.id)).filter((e): e is HTMLElement => !!e);
+    const visible = new Map<string, boolean>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const en of entries) visible.set(en.target.id, en.isIntersecting);
+        const main = document.querySelector("main");
+        // Scrolled to the very end: the last heading on screen is the one being read.
+        if (main && main.scrollTop + main.clientHeight >= main.scrollHeight - 2) {
+          const bottom = main.getBoundingClientRect().bottom;
+          const onScreen = els.filter((el) => el.getBoundingClientRect().top < bottom);
+          if (onScreen.length) return setActiveId(onScreen[onScreen.length - 1].id);
+        }
+        const first = els.find((el) => visible.get(el.id));
+        if (first) return setActiveId(first.id);
+        const top = (main?.getBoundingClientRect().top ?? 0) + 24;
+        let current: string | null = null;
+        for (const el of els) if (el.getBoundingClientRect().top < top) current = el.id;
+        if (current) setActiveId(current);
+      },
+      { root: document.querySelector("main"), rootMargin: "0px 0px -65% 0px", threshold: 0 },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [toc]);
+
+  const jump = (id: string, e: MouseEvent<HTMLAnchorElement>) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    e.preventDefault();
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    history.replaceState(null, "", window.location.pathname + window.location.search + postHref(post.slug, id));
+    setActiveId(id);
+  };
 
   return (
-    <article className="space-y-6">
-      <button onClick={() => open(null)} className="btn-secondary !text-xs">
-        ← All posts
-      </button>
-      <PostHeader post={post} />
-      {post.slug === "rag-apps-quickly-with-nebula-mcp" ? (
-        <RagGuidePost />
-      ) : post.slug === "leaving-mock-384" ? (
-        <LeavingMockPost />
-      ) : post.slug === "48gi-without-a-restart" ? (
-        <BlogPost onOpen={open} />
-      ) : (
-        <TechNote />
-      )}
-    </article>
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_18rem]">
+      <article className="min-w-0 space-y-6">
+        <button onClick={() => onOpen(null)} className="btn-secondary !text-xs">
+          ← All posts
+        </button>
+        <PostHeader post={post} />
+        {toc.length >= 2 && (
+          <details className="card !p-0 lg:hidden">
+            <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-semibold text-gray-900 dark:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+              On this page
+            </summary>
+            <nav aria-label="On this page" className="px-4 pb-3">
+              <TocList toc={toc} activeId={activeId} onJump={jump} slug={post.slug} />
+            </nav>
+          </details>
+        )}
+        <div ref={bodyRef} className="space-y-6">
+          {post.slug === "rag-apps-quickly-with-nebula-mcp" ? (
+            <RagGuidePost />
+          ) : post.slug === "leaving-mock-384" ? (
+            <LeavingMockPost />
+          ) : post.slug === "48gi-without-a-restart" ? (
+            <BlogPost onOpen={onOpen} />
+          ) : (
+            <TechNote />
+          )}
+        </div>
+      </article>
+      <BlogSidebar
+        posts={ARCHIVE_POSTS}
+        toc={toc}
+        activeId={activeId}
+        onJump={jump}
+        slug={post.slug}
+        openYear={year}
+        selected={{ year, month }}
+        related={related}
+      />
+    </div>
+  );
+}
+
+const PAGE_SIZE = 20;
+
+function Chip({ href, label, on }: { href: string; label: string; on: boolean }) {
+  return (
+    <a
+      href={href}
+      aria-current={on ? "page" : undefined}
+      className={`inline-flex min-h-11 items-center rounded-full border px-3 text-xs font-medium transition-colors sm:min-h-8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
+        on
+          ? "border-accent bg-accent/10 text-gray-900 dark:text-accent"
+          : "border-gray-200 text-gray-600 hover:border-gray-400 dark:border-edge dark:text-muted dark:hover:border-faint"
+      }`}
+    >
+      {label}
+    </a>
+  );
+}
+
+function ArchiveView({ route }: { route: Extract<BlogRoute, { kind: "archive" }> }) {
+  const tree = useMemo(() => buildArchiveTree(ARCHIVE_POSTS), []);
+  const weeks = useMemo(() => recentWeeks(ARCHIVE_POSTS, 4), []);
+  const { year, month, week, page } = route;
+  const list = filterArchive(ARCHIVE_POSTS, { year, month, week });
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const cur = Math.min(page, pages);
+  const shown = list.slice((cur - 1) * PAGE_SIZE, cur * PAGE_SIZE);
+  const heading = week
+    ? weekLabel(week)
+    : year && month
+      ? `${monthName(month)} ${year}`
+      : year
+        ? String(year)
+        : "Full archive";
+  const yr = year ? tree.find((y) => y.year === year) : undefined;
+  const n = list.length;
+
+  return (
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_18rem]">
+      <section className="min-w-0 space-y-6" aria-labelledby="blog-archive-heading">
+        <a href="#/blog" className="btn-secondary !text-xs">← All posts</a>
+        <header className="card !p-6">
+          <div className="eyebrow">Blog archive</div>
+          <h1 id="blog-archive-heading" className="mt-2 text-2xl font-semibold tracking-tight text-gray-900 dark:text-ink">
+            {heading}
+          </h1>
+          <p className="mt-2 text-sm text-gray-600 dark:text-muted">
+            {n} post{n === 1 ? "" : "s"}
+            {week ? ` published in the week starting Monday ${formatDayShort(week)}` : year ? ` published in ${heading}` : ", newest first"}.
+          </p>
+        </header>
+        <nav aria-label="Filter archive" className="space-y-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="eyebrow w-14">Year</span>
+            <Chip href={archiveHref()} label="All" on={!year && !week} />
+            {tree.map((y) => (
+              <Chip key={y.year} href={archiveHref({ year: y.year })} label={`${y.year} (${y.count})`} on={year === y.year && !month} />
+            ))}
+          </div>
+          {yr && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="eyebrow w-14">Month</span>
+              {yr.months.map((m) => (
+                <Chip
+                  key={m.month}
+                  href={archiveHref({ year: yr.year, month: m.month })}
+                  label={`${monthName(m.month)} (${m.count})`}
+                  on={month === m.month}
+                />
+              ))}
+            </div>
+          )}
+          {weeks.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="eyebrow w-14">Week</span>
+              {weeks.map((w) => (
+                <Chip key={w.start} href={archiveHref({ week: w.start })} label={`${w.label} (${w.count})`} on={week === w.start} />
+              ))}
+            </div>
+          )}
+        </nav>
+        {shown.length ? (
+          <ol className="divide-y divide-gray-200 rounded-2xl border border-gray-200 bg-white dark:divide-edge dark:border-edge dark:bg-carbon-900">
+            {shown.map((p) => (
+              <li key={p.slug} className="px-5 py-4">
+                <a
+                  href={blogHref(p.slug)}
+                  className="text-base font-semibold leading-snug text-gray-900 [overflow-wrap:anywhere] hover:underline dark:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded-sm"
+                >
+                  {p.title}
+                </a>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <time dateTime={p.date} className="font-mono text-xs text-gray-500 dark:text-faint">
+                    {formatDayLong(p.date)}
+                  </time>
+                  <KindBadge kind={p.meta.kind} />
+                </div>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="card text-sm text-gray-600 dark:text-muted">No posts in this period.</p>
+        )}
+        {pages > 1 && (
+          <nav aria-label="Pagination" className="flex items-center justify-between text-sm">
+            {cur > 1 ? <a rel="prev" className="btn-secondary" href={archiveHref({ year, month, week, page: cur - 1 })}>← Newer</a> : <span />}
+            <span className="text-gray-500 dark:text-muted">Page {cur} of {pages}</span>
+            {cur < pages ? <a rel="next" className="btn-secondary" href={archiveHref({ year, month, week, page: cur + 1 })}>Older →</a> : <span />}
+          </nav>
+        )}
+      </section>
+      <BlogSidebar posts={ARCHIVE_POSTS} openYear={year} selected={{ year, month, week }} />
+    </div>
   );
 }
 
 function PostList({ onOpen }: { onOpen: (slug: string) => void }) {
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      {POSTS.map((p) => (
-        <button
-          key={p.slug}
-          onClick={() => onOpen(p.slug)}
-          className="instrument text-left"
-        >
-          <div className="flex items-center gap-2">
-            <KindBadge kind={p.kind} />
-            <span className="eyebrow">{p.date} · {p.readMins} min read</span>
-          </div>
-          <h3 className="mt-3 text-base font-semibold leading-snug text-gray-900 dark:text-ink">
-            {p.title}
-          </h3>
-          <p className="mt-2 text-sm leading-relaxed text-gray-600 dark:text-muted">{p.summary}</p>
-          <span className="mt-3 inline-block text-xs font-medium text-accent">Read →</span>
-        </button>
-      ))}
+    <div className="space-y-4">
+      <a href={archiveHref()} className="btn-secondary !text-xs">Browse the full archive →</a>
+      <div className="grid gap-4 md:grid-cols-2">
+        {POSTS.map((p) => (
+          <button
+            key={p.slug}
+            onClick={() => onOpen(p.slug)}
+            className="instrument text-left"
+          >
+            <div className="flex items-center gap-2">
+              <KindBadge kind={p.kind} />
+              <span className="eyebrow">{p.date} · {p.readMins} min read</span>
+            </div>
+            <h3 className="mt-3 text-base font-semibold leading-snug text-gray-900 dark:text-ink">
+              {p.title}
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-gray-600 dark:text-muted">{p.summary}</p>
+            <span className="mt-3 inline-block text-xs font-medium text-accent">Read →</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -176,14 +455,14 @@ function Prose({ children }: { children: ReactNode }) {
 
 function H2({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <h2 id={id} className="pt-4 text-xl font-semibold tracking-tight text-gray-900 dark:text-ink">
+    <h2 id={id} className="scroll-mt-6 pt-4 text-xl font-semibold tracking-tight text-gray-900 dark:text-ink">
       {children}
     </h2>
   );
 }
 
 function H3({ children }: { children: ReactNode }) {
-  return <h3 className="pt-2 text-base font-semibold text-gray-900 dark:text-ink">{children}</h3>;
+  return <h3 className="scroll-mt-6 pt-2 text-base font-semibold text-gray-900 dark:text-ink">{children}</h3>;
 }
 
 function C({ children }: { children: ReactNode }) {

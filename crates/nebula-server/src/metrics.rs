@@ -9,6 +9,39 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
+/// Endpoints that can answer lexical-only when the query embedding is
+/// unavailable (design 0015). A fixed set, so the label space is
+/// bounded and every series exists from the first scrape.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FallbackEndpoint {
+    AiSearch,
+    AzureSearch,
+    AiRag,
+    RagAnswer,
+    Sql,
+}
+
+impl FallbackEndpoint {
+    pub const ALL: [FallbackEndpoint; 5] = [
+        FallbackEndpoint::AiSearch,
+        FallbackEndpoint::AzureSearch,
+        FallbackEndpoint::AiRag,
+        FallbackEndpoint::RagAnswer,
+        FallbackEndpoint::Sql,
+    ];
+
+    /// Value of the `endpoint` label.
+    pub fn label(self) -> &'static str {
+        match self {
+            FallbackEndpoint::AiSearch => "ai_search",
+            FallbackEndpoint::AzureSearch => "azure_search",
+            FallbackEndpoint::AiRag => "ai_rag",
+            FallbackEndpoint::RagAnswer => "rag_answer",
+            FallbackEndpoint::Sql => "sql",
+        }
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct Metrics {
     pub requests_total: AtomicU64,
@@ -22,6 +55,7 @@ pub struct Metrics {
     pub rate_limited: AtomicU64,
     pub jwt_failures: AtomicU64,
     pub writes_rejected: AtomicU64,
+    pub ingest_throttled: AtomicU64,
     // Backup / restore (design 0002 §9). Hand-rolled like the rest —
     // duration is exposed as sum+count so dashboards can plot averages
     // without pulling in the prometheus crate for a full histogram.
@@ -38,6 +72,8 @@ pub struct Metrics {
     pub restore_duration_sum_ms: AtomicU64,
     pub restore_duration_count: AtomicU64,
     pub restore_last_success_unix: AtomicU64,
+    /// Searches answered lexical-only, by [`FallbackEndpoint`] order.
+    pub search_lexical_fallback: [AtomicU64; 5],
 }
 
 impl Metrics {
@@ -74,12 +110,17 @@ impl Metrics {
     pub fn inc_write_rejected(&self) {
         self.writes_rejected.fetch_add(1, Ordering::Relaxed);
     }
+    pub fn inc_lexical_fallback(&self, endpoint: FallbackEndpoint) {
+        self.search_lexical_fallback[endpoint as usize].fetch_add(1, Ordering::Relaxed);
+    }
+    pub fn inc_ingest_throttled(&self) {
+        self.ingest_throttled.fetch_add(1, Ordering::Relaxed);
+    }
 
     pub fn record_backup_ok(&self, duration: std::time::Duration, size_bytes: u64) {
         self.backup_attempts.fetch_add(1, Ordering::Relaxed);
         let ms = duration.as_millis() as u64;
-        self.backup_duration_sum_ms
-            .fetch_add(ms, Ordering::Relaxed);
+        self.backup_duration_sum_ms.fetch_add(ms, Ordering::Relaxed);
         self.backup_duration_count.fetch_add(1, Ordering::Relaxed);
         self.backup_last_size_bytes
             .store(size_bytes, Ordering::Relaxed);
@@ -199,6 +240,12 @@ impl Metrics {
         );
         write(
             &mut s,
+            "nebula_ingest_throttled_total",
+            "Ingest requests answered 429 because memory pressure is critical",
+            &self.ingest_throttled,
+        );
+        write(
+            &mut s,
             "nebula_backup_attempts_total",
             "Backup jobs started",
             &self.backup_attempts,
@@ -222,6 +269,19 @@ impl Metrics {
             &self.restore_failures,
         );
 
+        s.push_str(
+            "# HELP nebula_search_lexical_fallback_total Searches answered lexical-only (BM25) \
+             because the query embedding was unavailable\n",
+        );
+        s.push_str("# TYPE nebula_search_lexical_fallback_total counter\n");
+        for ep in FallbackEndpoint::ALL {
+            s.push_str(&format!(
+                "nebula_search_lexical_fallback_total{{endpoint=\"{}\"}} {}\n",
+                ep.label(),
+                self.search_lexical_fallback[ep as usize].load(Ordering::Relaxed)
+            ));
+        }
+
         // Summary-shaped duration (sum + count) so Grafana can do
         // rate(sum)/rate(count) for average duration without a full
         // histogram implementation.
@@ -229,14 +289,18 @@ impl Metrics {
         let bak_n = self.backup_duration_count.load(Ordering::Relaxed);
         s.push_str("# HELP nebula_backup_duration_seconds Backup wall time (successful jobs)\n");
         s.push_str("# TYPE nebula_backup_duration_seconds summary\n");
-        s.push_str(&format!("nebula_backup_duration_seconds_sum {bak_sum:.3}\n"));
+        s.push_str(&format!(
+            "nebula_backup_duration_seconds_sum {bak_sum:.3}\n"
+        ));
         s.push_str(&format!("nebula_backup_duration_seconds_count {bak_n}\n"));
 
         let rst_sum = self.restore_duration_sum_ms.load(Ordering::Relaxed) as f64 / 1000.0;
         let rst_n = self.restore_duration_count.load(Ordering::Relaxed);
         s.push_str("# HELP nebula_restore_duration_seconds Restore wall time (successful jobs)\n");
         s.push_str("# TYPE nebula_restore_duration_seconds summary\n");
-        s.push_str(&format!("nebula_restore_duration_seconds_sum {rst_sum:.3}\n"));
+        s.push_str(&format!(
+            "nebula_restore_duration_seconds_sum {rst_sum:.3}\n"
+        ));
         s.push_str(&format!("nebula_restore_duration_seconds_count {rst_n}\n"));
 
         let write_gauge = |s: &mut String, name: &str, help: &str, v: u64| {
@@ -321,6 +385,17 @@ mod tests {
         assert!(out.contains("nebula_backup_last_success_timestamp_seconds "));
         // No success yet for restore → timestamp gauge omitted.
         assert!(!out.contains("nebula_restore_last_success_timestamp_seconds"));
+    }
+
+    #[test]
+    fn renders_lexical_fallback_counter_per_endpoint() {
+        let m = Metrics::default();
+        m.inc_lexical_fallback(FallbackEndpoint::Sql);
+        m.inc_lexical_fallback(FallbackEndpoint::Sql);
+        let out = m.render();
+        assert!(out.contains("# TYPE nebula_search_lexical_fallback_total counter"));
+        assert!(out.contains("nebula_search_lexical_fallback_total{endpoint=\"sql\"} 2"));
+        assert!(out.contains("nebula_search_lexical_fallback_total{endpoint=\"ai_search\"} 0"));
     }
 
     #[test]

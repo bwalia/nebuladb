@@ -1,0 +1,82 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:03.495
+New engineers spend weeks learning where things live.
+
+00:00:03.495 --> 00:00:07.473
+Searching for a function name only works if you already know it.
+
+00:00:07.473 --> 00:00:13.690
+Here, code, database migrations, config and architecture decision records are chunked into NebulaDB.
+
+00:00:13.690 --> 00:00:15.803
+Ask the way you'd ask a colleague.
+
+00:00:15.803 --> 00:00:18.663
+The code is from a fictional payments service.
+
+00:00:19.124 --> 00:00:23.425
+How do we stop a customer being charged twice when they double click pay?
+
+00:00:23.425 --> 00:00:25.782
+Not one word of that is a function name.
+
+00:00:26.248 --> 00:00:28.322
+Under the hood it's one SQL query.
+
+00:00:28.322 --> 00:00:32.532
+A semantic match on the question, over every chunk in the repository.
+
+00:00:32.988 --> 00:00:37.735
+Top of the list is the design record on idempotency keys, then the code around it:
+
+00:00:37.735 --> 00:00:39.704
+the ledger, and the checkout hook.
+
+00:00:39.704 --> 00:00:42.251
+Each hit shows the file path and the symbol.
+
+00:00:42.726 --> 00:00:47.500
+Meanwhile, I asked the code explainer to sum it up, in three short bullets.
+
+00:00:47.974 --> 00:00:52.605
+It answers only from the retrieved chunks, and it's told to say so when the code
+
+00:00:52.605 --> 00:00:55.442
+it needs isn't in the results, rather than guess.
+
+00:00:55.906 --> 00:00:59.607
+The chunks it read are listed below the answer, file by file.
+
+00:01:00.153 --> 00:01:01.629
+Filters work here too.
+
+00:01:01.629 --> 00:01:05.051
+What stops a refund exceeding the original payment?
+
+00:01:05.051 --> 00:01:09.009
+Filtered to SQL, only the database migrations are searched.
+
+00:01:09.514 --> 00:01:14.185
+And the answer is a trigger, the refund total guard, in a migration file.
+
+00:01:14.185 --> 00:01:17.064
+The kind of rule nobody finds until it fires.
+
+00:01:17.647 --> 00:01:18.165
+One more.
+
+00:01:18.165 --> 00:01:21.966
+How are incoming webhooks authenticated and protected from replay?
+
+00:01:21.966 --> 00:01:25.939
+The signature check in the webhook handler comes straight to the top.
+
+00:01:28.160 --> 00:01:29.733
+Code search on NebulaDB.
+
+00:01:29.733 --> 00:01:35.240
+Ask in plain English, find the code, the config and the reasons behind them, and get
+
+00:01:35.240 --> 00:01:37.600
+an explanation that names the files.

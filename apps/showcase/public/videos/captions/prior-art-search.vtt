@@ -1,0 +1,85 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:04.510
+Before filing a patent, someone has to ask: has this been done?
+
+00:00:04.510 --> 00:00:09.778
+Keyword searches miss patents that describe the same idea in different words.
+
+00:00:09.778 --> 00:00:12.993
+Here, patent abstracts are vectors in NebulaDB.
+
+00:00:12.993 --> 00:00:18.124
+Paste the disclosure, find the nearest prior art, and get a novelty screen.
+
+00:00:18.124 --> 00:00:20.656
+No language model, nothing generated.
+
+00:00:20.656 --> 00:00:22.366
+The patents are invented.
+
+00:00:22.836 --> 00:00:28.871
+The disclosure: store embeddings of user prompts with model answers, and reuse an answer when a
+
+00:00:28.871 --> 00:00:30.586
+new prompt is close enough.
+
+00:00:30.586 --> 00:00:32.682
+In other words, a semantic cache.
+
+00:00:33.182 --> 00:00:39.396
+One SQL query, with semantic match on the whole disclosure, returning the eight nearest abstracts.
+
+00:00:39.856 --> 00:00:44.652
+The nearest patent is about semantic caching of language model responses.
+
+00:00:44.652 --> 00:00:47.412
+Exactly the idea, written by someone else.
+
+00:00:47.873 --> 00:00:52.458
+The novelty screen is plain arithmetic on the distance to that nearest patent.
+
+00:00:52.458 --> 00:00:56.690
+It shows the band, the raw similarity, and the references to read first.
+
+00:00:56.690 --> 00:01:01.392
+Here it flags them for review, with the caching patent at the top of the reading
+
+00:01:01.392 --> 00:01:01.686
+list.
+
+00:01:02.139 --> 00:01:04.613
+Patent attorneys work by class.
+
+00:01:04.613 --> 00:01:10.440
+Filtered vector search, inside the CPC class for computing, G zero six F.
+
+00:01:10.902 --> 00:01:16.435
+Only that class is searched, and the closest reference is a patent on pushing SQL filters
+
+00:01:16.435 --> 00:01:17.616
+into vector search.
+
+00:01:18.123 --> 00:01:20.392
+Now something with no close neighbours.
+
+00:01:20.392 --> 00:01:25.220
+A low-cost soil moisture probe that uses LoRa to schedule irrigation for vineyards.
+
+00:01:25.790 --> 00:01:30.462
+Nothing in the collection is close, and the screen shows a high novelty signal.
+
+00:01:30.462 --> 00:01:35.135
+It's a screening aid to decide what to read first, not a legal opinion, and the
+
+00:01:35.135 --> 00:01:35.963
+panel says so.
+
+00:01:36.508 --> 00:01:38.489
+Prior-art search on NebulaDB.
+
+00:01:38.489 --> 00:01:44.775
+Nearest patents by meaning, filtered by class, with a novelty screen that's pure arithmetic.
+
+00:01:44.775 --> 00:01:46.551
+No model, nothing made up.

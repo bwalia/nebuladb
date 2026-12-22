@@ -1,0 +1,91 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:03.813
+One internal control can touch half a dozen regulations.
+
+00:00:03.813 --> 00:00:07.039
+Mapping them by hand takes a compliance team days.
+
+00:00:07.039 --> 00:00:13.491
+Here you paste a control, and NebulaDB finds the obligations it relates to across frameworks, ranked
+
+00:00:13.491 --> 00:00:14.201
+by meaning.
+
+00:00:14.201 --> 00:00:19.556
+The obligations are plain-English paraphrases written for the demo, not legal text.
+
+00:00:20.194 --> 00:00:22.274
+Take an incident response control.
+
+00:00:22.274 --> 00:00:29.128
+Security incidents are triaged by the on-call engineer, reported to the security chief within forty-eight hours,
+
+00:00:29.128 --> 00:00:32.371
+and customers are told when the investigation closes.
+
+00:00:32.898 --> 00:00:39.139
+Run sends one query: semantic match on the control text, against a bucket of obligations from
+
+00:00:39.139 --> 00:00:40.146
+six frameworks.
+
+00:00:40.146 --> 00:00:43.501
+No keyword rules, and no hand-built mapping table.
+
+00:00:43.986 --> 00:00:48.533
+The top matches are all about incidents, from different regulations.
+
+00:00:48.533 --> 00:00:55.821
+The NIS2 early warning, SOC 2 incident evaluation, the GDPR breach notification, and DORA incident reporting.
+
+00:00:55.821 --> 00:00:58.696
+None of them use the words on-call or CISO.
+
+00:00:59.150 --> 00:01:01.150
+Now the gaps are easy to spot.
+
+00:01:01.150 --> 00:01:07.683
+NIS2 asks for an early warning within twenty-four hours, GDPR for notification within seventy-two.
+
+00:01:07.683 --> 00:01:13.549
+A forty-eight hour internal report, with customers told at the end, needs a second look.
+
+00:01:14.046 --> 00:01:19.822
+A different control: our support assistant is a language model, and its replies go out under
+
+00:01:19.822 --> 00:01:20.890
+the agent's name.
+
+00:01:20.890 --> 00:01:23.778
+Limit the search to the EU AI Act, and run it.
+
+00:01:24.291 --> 00:01:30.479
+The query gains one line, framework equals EU AI Act, and only AI Act obligations come
+
+00:01:30.479 --> 00:01:30.839
+back.
+
+00:01:31.334 --> 00:01:36.791
+Top of the list is the transparency obligation: people must be told when they are talking
+
+00:01:36.791 --> 00:01:37.159
+to AI.
+
+00:01:37.159 --> 00:01:39.796
+Exactly the duty this control puts at risk.
+
+00:01:40.272 --> 00:01:45.948
+Next to the results, the gap analyst chat reads only these obligations, so a draft gap
+
+00:01:45.948 --> 00:01:48.390
+analysis starts from the right rules.
+
+00:01:48.390 --> 00:01:52.152
+Your GRC team then confirms it against the official text.
+
+00:01:52.682 --> 00:01:59.485
+Controls mapped to obligations across six frameworks, by meaning, with framework filters in plain SQL.
+
+00:01:59.485 --> 00:02:03.086
+The slow part of a compliance review, done in seconds.

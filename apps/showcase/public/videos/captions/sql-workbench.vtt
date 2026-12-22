@@ -1,0 +1,76 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:02.210
+Most teams already speak SQL.
+
+00:00:02.210 --> 00:00:09.004
+NebulaDB lets them query documents with it, and adds one function, semantic match, that ranks rows
+
+00:00:09.004 --> 00:00:09.766
+by meaning.
+
+00:00:09.766 --> 00:00:13.856
+Filters, grouping and aggregates work the way you'd expect.
+
+00:00:14.347 --> 00:00:16.966
+This bucket holds forty support tickets.
+
+00:00:16.966 --> 00:00:21.810
+We ask for the five tickets closest in meaning to: customer cannot log in.
+
+00:00:22.451 --> 00:00:27.964
+The top hit is a site-down login ticket, followed by two-factor and single sign-on problems.
+
+00:00:27.964 --> 00:00:31.620
+They're worded differently, but they're all about getting in.
+
+00:00:31.620 --> 00:00:35.036
+The score column is the vector distance: lower is closer.
+
+00:00:35.491 --> 00:00:39.162
+Now add an ordinary WHERE clause: plan equals enterprise.
+
+00:00:39.162 --> 00:00:44.120
+The filter runs inside the index scan, so only enterprise tickets are scored.
+
+00:00:44.576 --> 00:00:47.513
+Same question, now only enterprise customers.
+
+00:00:47.513 --> 00:00:52.344
+The single sign-on tickets rise to the top, and every row says enterprise.
+
+00:00:52.799 --> 00:00:54.742
+Group by and averages work too.
+
+00:00:54.742 --> 00:01:00.506
+Take the tickets closest to sign-in problems, count them per plan, and average how long they
+
+00:01:00.506 --> 00:01:01.509
+took to resolve.
+
+00:01:02.676 --> 00:01:08.532
+One query gives a support manager a breakdown by plan, with the average resolution time beside
+
+00:01:08.532 --> 00:01:08.843
+each.
+
+00:01:09.298 --> 00:01:15.060
+Put EXPLAIN ANALYZE in front of the filtered query, and NebulaDB prints the plan it actually
+
+00:01:15.060 --> 00:01:16.438
+ran, in plain English.
+
+00:01:16.974 --> 00:01:22.949
+It embedded the question, walked the forty tickets, skipped the ones that failed the filter before
+
+00:01:22.949 --> 00:01:26.668
+scoring them, scored the rest exactly, and kept the top five.
+
+00:01:26.668 --> 00:01:30.143
+No guessing why a query is slow, or why rows are missing.
+
+00:01:30.617 --> 00:01:36.405
+SQL your team already knows, with ranking by meaning built in, filters that run inside the
+
+00:01:36.405 --> 00:01:38.399
+index, and a plan you can read.

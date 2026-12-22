@@ -1,0 +1,51 @@
+{
+  "slug": "ingest-chunk-embed",
+  "title": "Ingest, chunk and embed a document",
+  "topic": "Vector search",
+  "tags": [
+    "ingest",
+    "chunking",
+    "embeddings",
+    "upsert",
+    "documents",
+    "metadata",
+    "vector index",
+    "rag pipeline"
+  ],
+  "summary": "Paste a long runbook into NebulaDB: one call splits it into chunks, embeds each one and indexes it with its metadata — then a semantic search finds the right paragraph straight away.",
+  "tab": "documents",
+  "hash": null,
+  "level": "Demo",
+  "duration": 112,
+  "src": "/videos/ingest-chunk-embed.mp4",
+  "poster": "/videos/posters/ingest-chunk-embed.jpg",
+  "captions": "/videos/captions/ingest-chunk-embed.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 16,
+      "title": "Paste a document"
+    },
+    {
+      "t": 39,
+      "title": "What the server does"
+    },
+    {
+      "t": 66,
+      "title": "One call does the lot"
+    },
+    {
+      "t": 85,
+      "title": "Searchable straight away"
+    },
+    {
+      "t": 102,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Before an AI assistant can answer from your documents, the documents have to go in. NebulaDB takes a long piece of text, splits it into chunks, turns each chunk into a vector, and indexes it, all in one call. Here's what that looks like.\n\nWe'll ingest a runbook: what the on-call team does when the EU region fails. Chunked document mode, into the docs bucket, with a document id.\n\nPaste the text, about twelve hundred characters, and add metadata as JSON: region EU, owner platform. The metadata is stored with every chunk, so you can filter on it later in SQL.\n\nThe panel on the right lists what happens next, in order. The server splits the text into chunks of about five hundred characters, with a small overlap so context isn't lost at a cut. It embeds every chunk in one batch, then writes each into the vector index, keyed by the document id and a chunk number.\n\nOn this server the embedding model is nomic embed text. Every chunk becomes seven hundred and sixty-eight numbers that capture its meaning.\n\nClick upsert. One request validates the text, chunks it, embeds it and indexes it.\n\nBack comes the result: three chunks under docs, slash, eu failover runbook. Upsert it again and the old chunks are replaced, not duplicated, so re-ingesting a changed document is safe.\n\nNow switch to semantic search, and ask in different words: keeping users informed while the service is down.\n\nThe top hit is chunk two of the runbook: the step about updating the status page. Not the whole document, just the passage that answers the question.\n\nPaste, chunk, embed and index in one call. The new text is searchable straight away, and its metadata is ready for filters.",
+  "recordedAt": "2026-12-06"
+}

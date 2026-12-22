@@ -1,0 +1,46 @@
+{
+  "slug": "onboarding-concierge",
+  "title": "Onboarding Concierge",
+  "topic": "Business apps",
+  "tags": [
+    "onboarding",
+    "new hire",
+    "employee handbook",
+    "day one checklist",
+    "hr",
+    "role based",
+    "concierge"
+  ],
+  "summary": "A new hire gets a day-one checklist for their role and a concierge that answers from the handbook, filtered to their role and company-wide docs in one SQL query.",
+  "tab": "onboarding",
+  "hash": null,
+  "level": "Demo",
+  "duration": 87,
+  "src": "/videos/onboarding-concierge.mp4",
+  "poster": "/videos/posters/onboarding-concierge.jpg",
+  "captions": "/videos/captions/onboarding-concierge.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 12,
+      "title": "A checklist for the role"
+    },
+    {
+      "t": 34,
+      "title": "Search, filtered by role"
+    },
+    {
+      "t": 56,
+      "title": "Ask the concierge"
+    },
+    {
+      "t": 77,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "A new starter's first week is full of small questions. How do I get on the VPN? Where is the code? Who do I ask? Onboarding Concierge answers them from the handbook, for their role.\n\nA new engineer starts today. They get a day-one checklist: laptop, sign-in and security, payroll, benefits, and their development environment.\n\nThe checklist follows the role. Switch to sales, and the developer setup is replaced by a CRM and territory briefing.\n\nBack to engineering. Tick items off as you go.\n\nNow a question: how do I get GitHub access and clone the platform monorepo? Search handbook runs one SQL query. Semantic match on the text, and the audience must be engineering, or company-wide.\n\nSo a new engineer never gets the sales playbook. The top hit is the engineering day-one setup guide, followed by company-wide docs.\n\nThen ask the concierge: what should I do before lunch on day one? It answers from those handbook hits only.\n\nThe answer is concrete about tools and who to ask, with the handbook pages it read listed underneath. Fewer interruptions for the team, and a faster first week.\n\nA checklist for each role, and a concierge that answers from the right part of the handbook, with one SQL query in NebulaDB.",
+  "recordedAt": "2026-12-06"
+}

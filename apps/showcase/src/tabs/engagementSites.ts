@@ -26,6 +26,10 @@ export const SITES: EngagementSite[] = [
   { host: "shop.workstationai.de", label: "Workstation Shop DE", bucket: "web_events" },
   { host: "shop.workstationai.nl", label: "Workstation Shop NL", bucket: "web_events" },
   { host: "shop.workstationai.ee", label: "Workstation Shop EE", bucket: "web_events" },
+  { host: "www.workstation.tw", label: "Workstation TW", bucket: "web_events" },
+  { host: "www.workstationai.ch", label: "Workstation AI CH", bucket: "web_events" },
+  { host: "www.workstationai.com.au", label: "Workstation AI AU", bucket: "web_events" },
+  { host: "shop.workstationai.com.au", label: "Workstation Shop AU", bucket: "web_events" },
   { host: "daybook.co.uk", label: "Daybook", bucket: "web_events" },
 ];
 

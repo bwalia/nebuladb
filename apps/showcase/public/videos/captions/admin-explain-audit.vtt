@@ -1,0 +1,94 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:06.301
+When a database powers your search and AI features, someone has to answer the hard questions.
+
+00:00:06.301 --> 00:00:08.138
+Is every write safe on disk?
+
+00:00:08.138 --> 00:00:09.713
+Why was that query slow?
+
+00:00:09.713 --> 00:00:10.828
+Who changed what?
+
+00:00:10.828 --> 00:00:13.321
+The Admin tab answers all three, live.
+
+00:00:13.813 --> 00:00:15.011
+First, durability.
+
+00:00:15.011 --> 00:00:16.742
+This server is persistent.
+
+00:00:16.742 --> 00:00:21.003
+Every write goes to a write-ahead log on disk before it returns.
+
+00:00:21.003 --> 00:00:25.397
+You can see the log's segments and size, and where the data lives.
+
+00:00:25.875 --> 00:00:29.988
+Take snapshot and Compact WAL are the two routine maintenance actions.
+
+00:00:29.988 --> 00:00:35.805
+A snapshot copies the state to disk, and compaction drops log segments the snapshot already covers.
+
+00:00:35.805 --> 00:00:38.331
+We leave them alone on this shared cluster.
+
+00:00:38.796 --> 00:00:44.458
+Buckets lists every collection with its live document count and the metadata keys its documents carry.
+
+00:00:44.458 --> 00:00:49.177
+It is the quickest way to see what the business has actually loaded, and which fields
+
+00:00:49.177 --> 00:00:50.176
+you can filter on.
+
+00:00:50.636 --> 00:00:53.584
+EXPLAIN plans a query without running it.
+
+00:00:53.584 --> 00:00:58.905
+Take this one: documents about D N S failover, only in the E U region, ten
+
+00:00:58.905 --> 00:00:59.265
+rows.
+
+00:01:00.135 --> 00:01:03.172
+The plan shows exactly how NebulaDB splits it.
+
+00:01:03.172 --> 00:01:07.464
+The semantic match becomes a vector search on the content column.
+
+00:01:07.464 --> 00:01:10.435
+The region condition becomes an exact filter.
+
+00:01:10.435 --> 00:01:14.265
+And the limit tells retrieval how many results to ask for.
+
+00:01:14.265 --> 00:01:16.642
+One SQL query, both kinds of search.
+
+00:01:17.153 --> 00:01:23.612
+Slow queries keeps the worst offenders since boot, slowest first, with their timing, row count and
+
+00:01:23.612 --> 00:01:24.205
+full SQL.
+
+00:01:24.205 --> 00:01:28.555
+When someone says search feels slow, this is where you look first.
+
+00:01:29.110 --> 00:01:35.815
+And the audit log records every mutating request, newest first: when, the status, the method, the
+
+00:01:35.815 --> 00:01:37.335
+path, and who sent it.
+
+00:01:37.335 --> 00:01:42.174
+Searches, document writes and bulk loads all land here as they happen.
+
+00:01:42.814 --> 00:01:48.927
+Durable writes, a plan for every query, the slowest queries, and a record of every change.
+
+00:01:48.927 --> 00:01:53.614
+Everything an operator needs, in one tab, straight from the database.

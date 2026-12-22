@@ -1,0 +1,54 @@
+{
+  "slug": "support-desk",
+  "title": "Support Desk",
+  "topic": "Business apps",
+  "tags": [
+    "customer support",
+    "ticket triage",
+    "helpdesk",
+    "sla",
+    "nearest neighbours",
+    "reply drafts",
+    "knowledge base"
+  ],
+  "summary": "Each new ticket is triaged by its nearest resolved tickets in NebulaDB, checked against the help centre, and answered with a reply draft grounded on those articles.",
+  "tab": "support",
+  "hash": null,
+  "level": "Demo",
+  "duration": 120,
+  "src": "/videos/support-desk.mp4",
+  "poster": "/videos/posters/support-desk.jpg",
+  "captions": "/videos/captions/support-desk.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 11,
+      "title": "The inbox"
+    },
+    {
+      "t": 20,
+      "title": "Triage by nearest neighbours"
+    },
+    {
+      "t": 53,
+      "title": "Could they self-serve?"
+    },
+    {
+      "t": 64,
+      "title": "A grounded reply draft"
+    },
+    {
+      "t": 102,
+      "title": "Resolve and learn"
+    },
+    {
+      "t": 110,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Support teams spend the first minutes of every ticket working out what it is, how urgent it is, and who should take it. Your past tickets already know. Support Desk asks them.\n\nThis is the inbox of an invoicing app. The first ticket is from an enterprise customer: invoices stuck at month end, and they ask if there's an outage.\n\nNebulaDB finds the twelve most similar resolved tickets with one semantic SQL query. Those neighbours vote on the category, the priority and the team, weighted by how similar they are.\n\nSimple rules add what a vote can't see: a possible outage, time pressure and a frustrated tone. So the priority is raised to P1, and the enterprise plan sets a one hour first response.\n\nHere are the neighbours that voted. The closest is an earlier ticket where no invoices were sending for anyone, handled as a P1 by engineering.\n\nA second query searches the help centre, filtered to the predicted category. The top score is the deflection confidence: could the customer have solved this themselves?\n\nNow draft a reply. The model reads only the ticket, these articles and the closest past resolutions, and may only give fix steps that are in the help centre.\n\nThe draft comes back in plain UK English, with the sources it read listed underneath. An agent still checks every line before it goes out.\n\nWhen the ticket is solved, resolve and learn writes the outcome back to the tickets bucket. The next similar ticket votes with it.\n\nTriage from your own ticket history, an SLA set by rules, and reply drafts grounded on your help centre. All from NebulaDB.",
+  "recordedAt": "2026-12-06"
+}

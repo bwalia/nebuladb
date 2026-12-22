@@ -1,0 +1,58 @@
+{
+  "slug": "talent-match",
+  "title": "Talent Match",
+  "topic": "Business apps",
+  "tags": [
+    "recruitment",
+    "job board",
+    "candidate matching",
+    "hiring",
+    "semantic search",
+    "sql filters",
+    "blind screening"
+  ],
+  "summary": "A job board on NebulaDB: one SQL query applies the hard rules and semantic matching together, a second vector search scores team fit, every candidate shows why they ranked where they did, and a recruiter chat works from the shortlist.",
+  "tab": "talent",
+  "hash": null,
+  "level": "Demo",
+  "duration": 113,
+  "src": "/videos/talent-match.mp4",
+  "poster": "/videos/posters/talent-match.jpg",
+  "captions": "/videos/captions/talent-match.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 13,
+      "title": "Pick a role"
+    },
+    {
+      "t": 23,
+      "title": "Hard rules and meaning, one query"
+    },
+    {
+      "t": 44,
+      "title": "Character fit"
+    },
+    {
+      "t": 55,
+      "title": "A ranking you can explain"
+    },
+    {
+      "t": 73,
+      "title": "Your weights, blind if you like"
+    },
+    {
+      "t": 84,
+      "title": "Recruiter copilot"
+    },
+    {
+      "t": 102,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Recruiters lose hours on candidates who were never eligible, and keyword filters miss people who could do the job. Talent Match does both jobs at once: hard rules and meaning, in one NebulaDB query.\n\nHere is the job board. A hiring manager picks a role: a data engineer contract in Leeds, with a day rate budget, a minimum of four years, and must-have skills.\n\nMatching is one SQL query. Semantic match on the job description, and in the same WHERE clause, the hard rules: open to contract work, day rate within budget plus the stretch, years of experience, location, and right to work.\n\nThe trace shows how many relevant profiles went in, and how many passed every rule.\n\nA second vector search compares the team's culture with each candidate's working style, stored as its own vector. Character is matched by meaning, not guessed from keywords.\n\nEvery candidate shows why they ranked where they did: skills matched and missing, rate, start date, a bar for each facet, and warnings such as over budget or a late start.\n\nNear misses are listed too: relevant people excluded by a hard rule, with the exact rule that excluded them.\n\nThe weights are yours. Drag character up, and the shortlist re-ranks instantly, in the browser. Turn on blind screening, and names are hidden from the list and from the language model.\n\nFinally, the recruiter copilot. Ask it to compare the top three, and it answers only from the job brief and the ranked shortlist, with numbered citations back to each candidate.\n\nHard rules and meaning in one query, character fit from a second vector, a ranking you can explain, and a copilot that sticks to the shortlist.",
+  "recordedAt": "2026-12-06"
+}

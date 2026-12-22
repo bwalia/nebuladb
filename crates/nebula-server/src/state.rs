@@ -24,6 +24,34 @@ use crate::metrics::Metrics;
 use crate::ratelimit::{RateLimitConfig, RateLimiter};
 use crate::slow_log::SlowQueryLog;
 
+/// Env switch for the query-time lexical fallback (design 0015).
+pub const LEXICAL_FALLBACK_ENV: &str = "NEBULA_SEARCH_LEXICAL_FALLBACK";
+
+/// Parse [`LEXICAL_FALLBACK_ENV`]: on unless explicitly turned off
+/// (`false` / `0` / `off` / `no`, any case). Unknown values keep the
+/// default rather than silently disabling a safety net.
+pub fn lexical_fallback_enabled(value: Option<&str>) -> bool {
+    !matches!(
+        value.map(|v| v.trim().to_ascii_lowercase()).as_deref(),
+        Some("false" | "0" | "off" | "no")
+    )
+}
+
+#[cfg(test)]
+mod lexical_fallback_env_tests {
+    use super::lexical_fallback_enabled;
+
+    #[test]
+    fn default_on_and_only_explicit_off_disables() {
+        assert!(lexical_fallback_enabled(None));
+        assert!(lexical_fallback_enabled(Some("true")));
+        assert!(lexical_fallback_enabled(Some("garbage")));
+        for off in ["false", "FALSE", " 0 ", "off", "no"] {
+            assert!(!lexical_fallback_enabled(Some(off)), "{off}");
+        }
+    }
+}
+
 /// Published position of the follower's last-applied cursor, so the
 /// admin endpoint can compute lag without going through the running
 /// follower task. Two atomics rather than a Mutex<WalCursor> because
@@ -124,7 +152,15 @@ impl nebula_grpc::follower::CursorStore for TeeCursorStore {
     fn load(
         &self,
     ) -> Result<Option<nebula_wal::WalCursor>, nebula_grpc::follower::CursorStoreError> {
-        self.durable.load()
+        let loaded = self.durable.load()?;
+        // Seed the snapshot with the resume point. Without this a
+        // restarted follower reports (0,0) until the leader sends a
+        // new record, so /healthz/caught-up stays 503 forever behind an
+        // idle leader and the staged rollout hangs on its catch-up gate.
+        if let Some(c) = loaded {
+            self.snapshot.store(c.segment_seq, c.byte_offset);
+        }
+        Ok(loaded)
     }
 
     fn save(
@@ -367,6 +403,14 @@ pub struct AppState {
     pub agent_sessions: Arc<crate::secure_agent::AgentSessions>,
     /// Embed model/dim migration job (dump → restart → drain).
     pub embed_migrate: crate::embed_migrate::EmbedMigrateHub,
+    /// Snapshot memory admission + the `/healthz/memory` "wants" hint
+    /// (design 0015 Phase 3). Shared with the snapshot scheduler so the
+    /// endpoint sees its deferral state. Defaults to the real cgroup
+    /// with env config; tests inject a scripted sampler.
+    pub memory_budget: Arc<nebula_resource::MemoryBudget>,
+    /// Immediate memory trims after snapshots and bulk-ingest bursts.
+    /// Disabled by default; `main.rs` wires the index-backed one.
+    pub memory_release: Arc<crate::memory_profile::MemoryRelease>,
 }
 
 /// State behind [`AppState::bucket_stats_cache`].
@@ -457,15 +501,31 @@ impl AppState {
             companies_house: crate::companies_house::CompaniesHouseClient::from_env(),
             agent_sessions: Arc::new(crate::secure_agent::AgentSessions::default()),
             embed_migrate: crate::embed_migrate::EmbedMigrateHub::new(
-                std::env::var("NEBULA_DATA_DIR").ok().map(std::path::PathBuf::from),
+                std::env::var("NEBULA_DATA_DIR")
+                    .ok()
+                    .map(std::path::PathBuf::from),
             ),
+            memory_budget: Arc::new(nebula_resource::MemoryBudget::from_env()),
+            memory_release: Arc::new(crate::memory_profile::MemoryRelease::disabled()),
         }
     }
 
-    pub fn with_embed_migrate(
+    /// Share the memory budget the snapshot scheduler uses.
+    pub fn with_memory_budget(mut self, budget: Arc<nebula_resource::MemoryBudget>) -> Self {
+        self.memory_budget = budget;
+        self
+    }
+
+    /// Share the post-job memory release trigger.
+    pub fn with_memory_release(
         mut self,
-        hub: crate::embed_migrate::EmbedMigrateHub,
+        release: Arc<crate::memory_profile::MemoryRelease>,
     ) -> Self {
+        self.memory_release = release;
+        self
+    }
+
+    pub fn with_embed_migrate(mut self, hub: crate::embed_migrate::EmbedMigrateHub) -> Self {
         self.embed_migrate = hub;
         self
     }
@@ -603,5 +663,46 @@ impl AppState {
     pub fn with_resource_manager(mut self, manager: Arc<nebula_resource::ResourceManager>) -> Self {
         self.resource = manager;
         self
+    }
+}
+
+#[cfg(test)]
+mod tee_cursor_tests {
+    use super::*;
+    use nebula_grpc::follower::{CursorStore, FileCursorStore};
+    use nebula_wal::WalCursor;
+
+    /// A restarted follower must report its persisted resume point
+    /// straight away, not (0,0) until the leader writes again.
+    #[test]
+    fn load_seeds_snapshot_from_durable_cursor() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("follower.cursor");
+        let c = WalCursor {
+            segment_seq: 479,
+            byte_offset: 12_345,
+        };
+        FileCursorStore::new(&path).save(c).unwrap();
+
+        let snapshot = Arc::new(FollowerCursor::default());
+        let tee = TeeCursorStore {
+            durable: Arc::new(FileCursorStore::new(&path)),
+            snapshot: Arc::clone(&snapshot),
+        };
+        assert_eq!(snapshot.load(), (0, 0));
+        assert_eq!(tee.load().unwrap(), Some(c));
+        assert_eq!(snapshot.load(), (479, 12_345));
+    }
+
+    #[test]
+    fn load_without_durable_cursor_leaves_snapshot_unset() {
+        let dir = tempfile::tempdir().unwrap();
+        let snapshot = Arc::new(FollowerCursor::default());
+        let tee = TeeCursorStore {
+            durable: Arc::new(FileCursorStore::new(dir.path().join("none.cursor"))),
+            snapshot: Arc::clone(&snapshot),
+        };
+        assert_eq!(tee.load().unwrap(), None);
+        assert_eq!(snapshot.load(), (0, 0));
     }
 }

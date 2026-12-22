@@ -1,0 +1,97 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:05.516
+When a claim comes in, the handler has to find the right policy wording, and remember
+
+00:00:05.516 --> 00:00:07.517
+how similar claims were settled.
+
+00:00:07.517 --> 00:00:11.582
+Here the policy clauses and past claims sit together in NebulaDB.
+
+00:00:11.582 --> 00:00:17.273
+The customer's own words find both, and an assistant drafts a coverage view with citations.
+
+00:00:17.273 --> 00:00:18.836
+The insurer is fictional.
+
+00:00:19.319 --> 00:00:23.288
+A home customer reports water coming through the living room ceiling.
+
+00:00:23.288 --> 00:00:26.740
+The plumber says the bath seal has been leaking for a while.
+
+00:00:26.740 --> 00:00:31.629
+That's the claim, in the customer's own words, filtered to the home line of business.
+
+00:00:32.121 --> 00:00:32.980
+One SQL query.
+
+00:00:32.980 --> 00:00:38.075
+Semantic match on the narrative, and a filter on the line of business, so motor and
+
+00:00:38.075 --> 00:00:40.285
+travel wording never get in the way.
+
+00:00:40.784 --> 00:00:44.188
+Policy wording and settled claims come back in one list.
+
+00:00:44.188 --> 00:00:48.989
+Near the top, a past claim for a leaking shower seal that was only partly paid,
+
+00:00:48.989 --> 00:00:50.873
+and the escape of water clause.
+
+00:00:51.371 --> 00:00:57.073
+While we read the results, I asked the coverage assistant: is this likely covered, and what's
+
+00:00:57.073 --> 00:00:57.747
+the excess?
+
+00:00:58.238 --> 00:01:01.447
+It answers only from the clauses and claims on screen.
+
+00:01:01.447 --> 00:01:05.487
+The likely coverage position, the clauses behind it, and the excess.
+
+00:01:05.487 --> 00:01:09.468
+The decision still rests with the handler, but the reading is done.
+
+00:01:09.923 --> 00:01:15.018
+Every source is listed under the answer, so the handler can check the wording before replying
+
+00:01:15.018 --> 00:01:15.894
+to the customer.
+
+00:01:16.356 --> 00:01:17.331
+Switch to motor.
+
+00:01:17.331 --> 00:01:20.928
+I hit a parked car while dropping off a parcel on Saturday.
+
+00:01:20.928 --> 00:01:23.183
+The filter changes to the motor line.
+
+00:01:23.672 --> 00:01:28.471
+The top match is a past claim from a delivery driver, declined under use of vehicle,
+
+00:01:28.471 --> 00:01:31.442
+and the use of vehicle clause itself is in the list.
+
+00:01:31.442 --> 00:01:36.069
+The customer never said business use, but the meaning is close enough to find it.
+
+00:01:36.590 --> 00:01:41.895
+And when the handler only wants the policy wording, one more filter on document type removes
+
+00:01:41.895 --> 00:01:43.106
+the precedent claims.
+
+00:01:43.755 --> 00:01:45.363
+Claims Assist on NebulaDB.
+
+00:01:45.363 --> 00:01:51.237
+The customer's words find the clauses and the precedents, and the handler gets a cited coverage
+
+00:01:51.237 --> 00:01:52.103
+view to check.

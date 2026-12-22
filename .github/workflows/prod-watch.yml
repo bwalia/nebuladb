@@ -43,6 +43,10 @@ jobs:
           NS: prod
           CHECK: ${{ github.event.inputs.CHECK || (github.event.schedule == '23 4 * * *' && 'both' || 'health') }}
         run: |
+          # The step shell is `bash -e`: without `set +e` a failing check
+          # exited the step before the report was written, so Slack never
+          # fired (missed the 28 Nov embedding outage).
+          set +e
           set -uo pipefail
           report=""
           rc=0

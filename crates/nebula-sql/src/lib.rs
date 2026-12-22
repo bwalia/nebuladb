@@ -161,7 +161,16 @@ impl SqlEngine {
                     fields: serde_json::json!({ "QUERY PLAN": line }),
                 })
                 .collect();
-            let result = QueryResult { took_ms: started.elapsed().as_millis() as u64, rows };
+            let degraded = ex
+                .stages
+                .iter()
+                .any(|s| s.attrs.get("vector_stage").and_then(|v| v.as_str()) == Some("skipped"))
+                .then_some(nebula_index::Degraded::LexicalOnly);
+            let result = QueryResult {
+                took_ms: started.elapsed().as_millis() as u64,
+                rows,
+                degraded,
+            };
             return Ok((result, Some(ex)));
         }
         if explain {
@@ -193,7 +202,9 @@ impl SqlEngine {
         }
         let out = exec.run(plan).await?;
 
-        if cacheable {
+        // Never cache a degraded (lexical-only) result: it would keep
+        // being served after the embedder recovers.
+        if cacheable && out.degraded.is_none() {
             if let Some(cache) = &self.cache {
                 let key = cache.key(sql, self.index.embedder_model());
                 cache.put(key, out.clone());
@@ -232,7 +243,16 @@ impl SqlEngine {
         let mut ex = rec.map(|r| r.ex).expect("recorder is always Some here");
 
         let n = out.rows.len();
-        let mut summary = format!("{describe}. Returned {n} row{}.", if n == 1 { "" } else { "s" });
+        let mut summary = format!(
+            "{describe}. Returned {n} row{}.",
+            if n == 1 { "" } else { "s" }
+        );
+        if out.degraded.is_some() {
+            summary.push_str(
+                " Degraded: lexical_only — the query embedding is unavailable, so the vector \
+                 stage was skipped and rows are keyword (BM25) matches only.",
+            );
+        }
         if let Some(st) = biggest_drop(&ex.stages) {
             summary.push_str(&format!(
                 " Most rows were dropped by {} ({} → {}).",

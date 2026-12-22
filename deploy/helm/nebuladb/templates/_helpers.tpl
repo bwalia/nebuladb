@@ -161,3 +161,15 @@ chart renders (ExternalSecret target or generated).
 {{- define "nebuladb.showcase.authSecretName" -}}
 {{- .Values.showcase.auth.existingSecret | default (printf "%s-showcase-auth" (include "nebuladb.fullname" .)) -}}
 {{- end -}}
+
+{{/*
+"96Gi" / "512Mi" / plain bytes → integer bytes (memory autoscaler ceilings).
+*/}}
+{{- define "nebuladb.quantityBytes" -}}
+{{- $q := toString . -}}
+{{- if hasSuffix "Ti" $q -}}{{ mul (trimSuffix "Ti" $q | int64) 1099511627776 }}
+{{- else if hasSuffix "Gi" $q -}}{{ mul (trimSuffix "Gi" $q | int64) 1073741824 }}
+{{- else if hasSuffix "Mi" $q -}}{{ mul (trimSuffix "Mi" $q | int64) 1048576 }}
+{{- else -}}{{ $q | int64 }}
+{{- end -}}
+{{- end -}}

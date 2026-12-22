@@ -1,0 +1,51 @@
+{
+  "slug": "prior-art-search",
+  "title": "Prior-Art Search",
+  "topic": "Industry use cases",
+  "tags": [
+    "patents",
+    "prior art",
+    "novelty",
+    "ip",
+    "legal",
+    "cpc",
+    "semantic search",
+    "no llm"
+  ],
+  "summary": "Paste an invention disclosure and NebulaDB returns the nearest patent abstracts, optionally within a CPC class, with a deterministic novelty signal and a reading list. No language model involved.",
+  "tab": "priorart",
+  "hash": null,
+  "level": "Demo",
+  "duration": 108,
+  "src": "/videos/prior-art-search.mp4",
+  "poster": "/videos/posters/prior-art-search.jpg",
+  "captions": "/videos/captions/prior-art-search.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 23,
+      "title": "Paste the disclosure"
+    },
+    {
+      "t": 40,
+      "title": "Nearest prior art"
+    },
+    {
+      "t": 62,
+      "title": "Narrow by patent class"
+    },
+    {
+      "t": 78,
+      "title": "Something genuinely new"
+    },
+    {
+      "t": 97,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Before filing a patent, someone has to ask: has this been done? Keyword searches miss patents that describe the same idea in different words. Here, patent abstracts are vectors in NebulaDB. Paste the disclosure, find the nearest prior art, and get a novelty screen. No language model, nothing generated. The patents are invented.\n\nThe disclosure: store embeddings of user prompts with model answers, and reuse an answer when a new prompt is close enough. In other words, a semantic cache.\n\nOne SQL query, with semantic match on the whole disclosure, returning the eight nearest abstracts.\n\nThe nearest patent is about semantic caching of language model responses. Exactly the idea, written by someone else.\n\nThe novelty screen is plain arithmetic on the distance to that nearest patent. It shows the band, the raw similarity, and the references to read first. Here it flags them for review, with the caching patent at the top of the reading list.\n\nPatent attorneys work by class. Filtered vector search, inside the CPC class for computing, G zero six F.\n\nOnly that class is searched, and the closest reference is a patent on pushing SQL filters into vector search.\n\nNow something with no close neighbours. A low-cost soil moisture probe that uses LoRa to schedule irrigation for vineyards.\n\nNothing in the collection is close, and the screen shows a high novelty signal. It's a screening aid to decide what to read first, not a legal opinion, and the panel says so.\n\nPrior-art search on NebulaDB. Nearest patents by meaning, filtered by class, with a novelty screen that's pure arithmetic. No model, nothing made up.",
+  "recordedAt": "2026-12-06"
+}

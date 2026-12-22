@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:04.523
+Your best next customers look like the ones you have already won.
+
+00:00:04.523 --> 00:00:11.041
+Lookalike search takes a won account, your ideal customer profile, and finds the prospects in your
+
+00:00:11.041 --> 00:00:12.837
+CRM that read most like it.
+
+00:00:12.837 --> 00:00:15.364
+No scoring spreadsheet, just NebulaDB.
+
+00:00:15.859 --> 00:00:21.282
+Pick a customer we have already won: Ledgerly, invoicing software for accountants.
+
+00:00:21.282 --> 00:00:23.928
+Its whole CRM record becomes the search.
+
+00:00:24.455 --> 00:00:26.606
+Find lookalikes runs one query.
+
+00:00:26.606 --> 00:00:33.682
+Semantic match on the record, then plain filters: only prospects, not customers, and the same industry
+
+00:00:33.682 --> 00:00:36.388
+as the customer, software as a service.
+
+00:00:36.848 --> 00:00:38.991
+The shortlist comes back ranked.
+
+00:00:38.991 --> 00:00:44.752
+Each row shows industry, country, headcount and revenue, so a rep can see why it fits.
+
+00:00:44.752 --> 00:00:49.106
+The fit score is relative to the others in this list, best first.
+
+00:00:49.560 --> 00:00:51.654
+Marketing wants a fintech campaign.
+
+00:00:51.654 --> 00:00:54.407
+Lock the industry to fintech and run it again.
+
+00:00:54.407 --> 00:01:00.151
+The query changes one line, and the shortlist becomes the payments start-up that reads most like
+
+00:01:00.151 --> 00:01:00.929
+our customer.
+
+00:01:01.410 --> 00:01:05.963
+Now a manufacturing customer: NorthGrid, a telecoms equipment maker.
+
+00:01:05.963 --> 00:01:11.521
+Its closest prospect is GridNorth Components, an industrial sensor firm in Germany.
+
+00:01:11.521 --> 00:01:14.869
+A ready-made target for a European expansion play.
+
+00:01:15.453 --> 00:01:22.073
+Lookalike prospecting straight from your CRM: describe nothing, just point at a customer you won, and
+
+00:01:22.073 --> 00:01:23.908
+let one query rank the rest.

@@ -1,0 +1,50 @@
+{
+  "slug": "field-service-fix",
+  "title": "Field Service Fix",
+  "topic": "Industry use cases",
+  "tags": [
+    "field service",
+    "technician",
+    "fault codes",
+    "manuals",
+    "heat pump",
+    "maintenance",
+    "rag"
+  ],
+  "summary": "A technician describes a fault on site; NebulaDB pulls the manual sections, fault-code entries and past job notes for that model, and the assistant gives a cited step-by-step fix.",
+  "tab": "fieldservice",
+  "hash": null,
+  "level": "Demo",
+  "duration": 104,
+  "src": "/videos/field-service-fix.mp4",
+  "poster": "/videos/posters/field-service-fix.jpg",
+  "captions": "/videos/captions/field-service-fix.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 20,
+      "title": "Describe the fault"
+    },
+    {
+      "t": 40,
+      "title": "Manuals, codes and past jobs"
+    },
+    {
+      "t": 51,
+      "title": "A step-by-step fix"
+    },
+    {
+      "t": 71,
+      "title": "A different machine"
+    },
+    {
+      "t": 94,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "A technician on site has a fault code, a customer waiting, and a manual they may never have read. Every return visit costs money. Here, manuals, fault codes and notes from past jobs all live in NebulaDB, tagged by equipment model. Describe the fault, and get a fix that cites its sources.\n\nAn AeroHeat 12 heat pump keeps showing E 11. The customer just had new radiators fitted, and the pressure looks fine. The technician types exactly that, filtered to the model on site.\n\nOne SQL query: semantic match on the description, and a filter on the equipment model. No manuals for the wrong unit.\n\nAt the top is a past job note: a recurring E 11 after a radiator upgrade. Someone has seen this before. A little further down is the fault-code entry for E 11 itself.\n\nMeanwhile, the technician asked the fix guide what to check first.\n\nIt answers only from these documents, starting with the quickest check. What fixed it last time is now the first thing this technician tries.\n\nThe sources are listed under the answer, so the technician can open the manual section before touching anything.\n\nA different site, a different machine. A ChillMax 400 chiller trips on A 31, low suction, after the client topped up the system.\n\nOnly chiller documents come back: the A 31 fault code, a past job note, and the F gas leak check requirement. Topping up refrigerant has record-keeping rules, and they surface without anyone asking.\n\nField service on NebulaDB. The fault in plain words, filtered to the right model, and a cited fix built on what worked last time.",
+  "recordedAt": "2026-12-06"
+}

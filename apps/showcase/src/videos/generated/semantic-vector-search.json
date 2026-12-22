@@ -1,0 +1,51 @@
+{
+  "slug": "semantic-vector-search",
+  "title": "Semantic vector search",
+  "topic": "Vector search",
+  "tags": [
+    "semantic search",
+    "vector search",
+    "embeddings",
+    "top-k",
+    "similarity",
+    "hybrid",
+    "bm25",
+    "explain"
+  ],
+  "summary": "Ask a help-centre knowledge base a question in your own words and get the article that means the same thing — with distance scores, top-k, an EXPLAIN of every stage, and hybrid keyword search for exact codes.",
+  "tab": "search",
+  "hash": null,
+  "level": "Demo",
+  "duration": 103,
+  "src": "/videos/semantic-vector-search.mp4",
+  "poster": "/videos/posters/semantic-vector-search.jpg",
+  "captions": "/videos/captions/semantic-vector-search.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 13,
+      "title": "Ask in your own words"
+    },
+    {
+      "t": 32,
+      "title": "Reading the scores"
+    },
+    {
+      "t": 43,
+      "title": "See how it was found"
+    },
+    {
+      "t": 64,
+      "title": "Exact codes: go hybrid"
+    },
+    {
+      "t": 92,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Keyword search only finds the words you typed, and customers rarely use your words. Semantic search compares meaning. NebulaDB turns the question into a vector, and finds the passages closest to it.\n\nHere's a help-centre knowledge base: the support K B bucket. A customer writes: my phone was stolen and now I cannot sign in. We ask for the top three matches.\n\nThe top answer is the article on being locked out of two-factor authentication. The question never mentions two-factor, but that's what it's about.\n\nEach hit carries a score. In vector mode it's a distance, so lower means closer, and the hits come back closest first. Top k sets how many you get.\n\nTick explain and run it again. NebulaDB shows its working: the question was turned into a seven hundred and sixty-eight dimension vector by nomic embed text, then every vector in the bucket was scored, and the top three kept.\n\nWhy ranked shows each hit's distance and similarity, so a surprising result can be explained rather than guessed at.\n\nMeaning isn't everything. Support teams also search for exact codes, like error four two nine. Tick hybrid, and NebulaDB blends vector similarity with keyword relevance, in one query.\n\nThe rate-limits article comes out on top, well clear of the rest. The score is now a fused relevance, where higher is better.\n\nAnd the explain panel now shows both scans, vector and keyword, and how they were fused into one ranking.\n\nAsk in plain words, get the passages that mean the same thing, and see exactly how each one was ranked. Add keywords when exact terms matter.",
+  "recordedAt": "2026-12-06"
+}

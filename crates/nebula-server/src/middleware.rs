@@ -224,6 +224,86 @@ pub async fn guard_writes_under_disk_pressure(
         .into_response()
 }
 
+/// What kind of ingest a request is, for memory backpressure and the
+/// bulk-idle trim (design 0015 Phase 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IngestKind {
+    /// One document (`POST /bucket/:b/doc`).
+    Single,
+    /// Many documents per request: bulk upsert, chunked document,
+    /// Azure-compatible batch index, bucket import.
+    Bulk,
+}
+
+/// Classify a request as ingest, or `None` for everything else: reads
+/// (including POST-as-read search/query endpoints), deletes (they free
+/// memory) and control-plane calls. Accepts nest-stripped or full
+/// `/api/v1` paths.
+pub fn classify_ingest(method: &axum::http::Method, path: &str) -> Option<IngestKind> {
+    use axum::http::Method;
+    if !matches!(*method, Method::POST | Method::PUT) {
+        return None;
+    }
+    let p = path.strip_prefix("/api/v1").unwrap_or(path);
+    let segs: Vec<&str> = p.trim_matches('/').split('/').collect();
+    match segs.as_slice() {
+        ["bucket", b, "doc"] if !b.is_empty() => Some(IngestKind::Single),
+        ["bucket", b, "docs", "bulk"] | ["bucket", b, "document"] if !b.is_empty() => {
+            Some(IngestKind::Bulk)
+        }
+        ["admin", "bucket", b, "import"] if !b.is_empty() => Some(IngestKind::Bulk),
+        ["azure-search", "indexes", n, "docs", "index"] | ["indexes", n, "docs", "index"]
+            if !n.is_empty() =>
+        {
+            Some(IngestKind::Bulk)
+        }
+        _ => None,
+    }
+}
+
+/// Seconds a throttled ingest client should wait. Short: a trim, a
+/// finished snapshot or an in-place limit raise clears critical pressure
+/// within seconds, and the client SDK honours `Retry-After`.
+pub const MEMORY_RETRY_AFTER_SECS: u64 = 10;
+
+/// Memory-critical ingest backpressure (design 0015 Phase 3).
+///
+/// When the resource manager reports memory `Critical` (debounced; see
+/// [`nebula_resource::ResourceManager::ingest_throttled`]), bulk and
+/// single upserts get 429 + `Retry-After` instead of driving the pod
+/// into its cgroup limit. 429, not 503: the node is healthy and the
+/// request is fine; the client should slow down and retry here.
+/// Reads, deletes and admin control-plane calls are never throttled.
+///
+/// Also feeds the bulk-idle trim: every admitted bulk request is noted
+/// so memory is released once the burst goes quiet.
+pub async fn guard_ingest_under_memory_pressure(
+    axum::extract::State(state): axum::extract::State<crate::state::AppState>,
+    req: Request<axum::body::Body>,
+    next: axum::middleware::Next,
+) -> Response {
+    let Some(kind) = classify_ingest(req.method(), req.uri().path()) else {
+        return next.run(req).await;
+    };
+    if state.resource.ingest_throttled() {
+        state.metrics.inc_ingest_throttled();
+        let retry = MEMORY_RETRY_AFTER_SECS.to_string();
+        return (
+            StatusCode::TOO_MANY_REQUESTS,
+            [
+                (header::CONTENT_TYPE, "application/json".to_string()),
+                (header::RETRY_AFTER, retry),
+            ],
+            r#"{"error":{"code":"memory_pressure","message":"memory critically high; ingest throttled, retry after the Retry-After interval"}}"#,
+        )
+            .into_response();
+    }
+    if kind == IngestKind::Bulk {
+        state.memory_release.note_bulk_ingest();
+    }
+    next.run(req).await
+}
+
 /// Reject writes targeted at a bucket whose `home_region` is NOT this
 /// node's region. The nebula-client SDK reads the home-region map and
 /// routes writes to the right region; this middleware is the safety
@@ -410,5 +490,38 @@ mod bucket_path_tests {
     fn empty_bucket_is_none() {
         assert!(extract_bucket_from_path("/api/v1/bucket//doc").is_none());
         assert!(extract_bucket_from_path("/bucket//doc").is_none());
+    }
+
+    #[test]
+    fn classify_ingest_covers_upserts_and_never_reads() {
+        use super::{classify_ingest, IngestKind};
+        use axum::http::Method;
+        let post = |p| classify_ingest(&Method::POST, p);
+        assert_eq!(post("/api/v1/bucket/b/doc"), Some(IngestKind::Single));
+        assert_eq!(post("/bucket/b/doc"), Some(IngestKind::Single));
+        assert_eq!(post("/bucket/b/docs/bulk"), Some(IngestKind::Bulk));
+        assert_eq!(post("/bucket/b/document"), Some(IngestKind::Bulk));
+        assert_eq!(post("/admin/bucket/b/import"), Some(IngestKind::Bulk));
+        assert_eq!(
+            post("/azure-search/indexes/i/docs/index"),
+            Some(IngestKind::Bulk)
+        );
+        assert_eq!(post("/indexes/i/docs/index"), Some(IngestKind::Bulk));
+        // POST-as-read and control-plane calls are not ingest.
+        for p in [
+            "/query",
+            "/vector/search",
+            "/ai/search",
+            "/azure-search/indexes/i/docs/search",
+            "/admin/snapshot",
+            "/admin/wal/compact",
+            "/admin/bucket/b/empty",
+            "/bucket//doc",
+        ] {
+            assert_eq!(post(p), None, "{p}");
+        }
+        // Reads and deletes are never ingest.
+        assert_eq!(classify_ingest(&Method::GET, "/bucket/b/doc/x"), None);
+        assert_eq!(classify_ingest(&Method::DELETE, "/bucket/b/doc/x"), None);
     }
 }

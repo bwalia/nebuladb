@@ -1,0 +1,50 @@
+{
+  "slug": "earnings-analyst",
+  "title": "Earnings Analyst",
+  "topic": "Industry use cases",
+  "tags": [
+    "earnings calls",
+    "equity research",
+    "transcripts",
+    "rag",
+    "citations",
+    "finance",
+    "metadata filters"
+  ],
+  "summary": "Ask a research question over earnings-call excerpts, scoped by ticker or quarter in one SQL query, then get a short research note where every figure is cited to a transcript excerpt.",
+  "tab": "earnings",
+  "hash": null,
+  "level": "Demo",
+  "duration": 118,
+  "src": "/videos/earnings-analyst.mp4",
+  "poster": "/videos/posters/earnings-analyst.jpg",
+  "captions": "/videos/captions/earnings-analyst.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 20,
+      "title": "Ask about one company"
+    },
+    {
+      "t": 51,
+      "title": "A cited research note"
+    },
+    {
+      "t": 77,
+      "title": "Slice by quarter instead"
+    },
+    {
+      "t": 96,
+      "title": "Any sector, same pipeline"
+    },
+    {
+      "t": 108,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Every quarter, analysts read call after call to find what management actually said about margins, guidance and risk. Here, earnings-call excerpts live in NebulaDB with their ticker and quarter. Ask in plain English, scope it with filters, and get notes that cite the exact excerpt. The companies are fictional.\n\nStart with a question about one company. How did gross margin and GPU utilisation trend across the year? The scenario scopes it to the ticker H L X, Helix Cloud.\n\nIt's one SQL query. Semantic match on the question, plus a plain filter on the ticker. Meaning and hard metadata, together.\n\nBack come only Helix excerpts, across all three quarters, ranked by how close they are in meaning. Each one shows the quarter, the speaker, and the part of the call it came from.\n\nWhile we looked at the results, I asked the research assistant for a quick summary. It's grounded only on the excerpts that were just retrieved.\n\nThe model drafts the note from those excerpts, and nothing else. For an analyst, that matters. A figure with no source is a figure you cannot put in a report.\n\nOpen the sources, and every excerpt the answer was grounded on is listed, so each number can be checked against the call.\n\nChange the lens. What did management say about full-year guidance, this time filtered to the third quarter, across every company.\n\nThe filter in the query is now the quarter, not the ticker. The results come from all three companies, all from the same quarter. That's a cross-company comparison in one query.\n\nThe same pipeline works for any sector. For the biotech name, ask about the risk to its Phase Three start date, and the relevant excerpts come straight back.\n\nEarnings research in NebulaDB. Filter by ticker or quarter, match on meaning, and draft notes where every figure points back to the call.",
+  "recordedAt": "2026-12-06"
+}

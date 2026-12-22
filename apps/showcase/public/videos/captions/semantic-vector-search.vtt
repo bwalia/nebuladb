@@ -1,0 +1,85 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:05.511
+Keyword search only finds the words you typed, and customers rarely use your words.
+
+00:00:05.511 --> 00:00:07.622
+Semantic search compares meaning.
+
+00:00:07.622 --> 00:00:12.741
+NebulaDB turns the question into a vector, and finds the passages closest to it.
+
+00:00:13.238 --> 00:00:17.045
+Here's a help-centre knowledge base: the support K B bucket.
+
+00:00:17.045 --> 00:00:21.105
+A customer writes: my phone was stolen and now I cannot sign in.
+
+00:00:21.105 --> 00:00:23.199
+We ask for the top three matches.
+
+00:00:23.665 --> 00:00:28.130
+The top answer is the article on being locked out of two-factor authentication.
+
+00:00:28.130 --> 00:00:31.917
+The question never mentions two-factor, but that's what it's about.
+
+00:00:32.443 --> 00:00:34.131
+Each hit carries a score.
+
+00:00:34.131 --> 00:00:39.871
+In vector mode it's a distance, so lower means closer, and the hits come back closest
+
+00:00:39.871 --> 00:00:40.276
+first.
+
+00:00:40.276 --> 00:00:42.167
+Top k sets how many you get.
+
+00:00:42.637 --> 00:00:44.485
+Tick explain and run it again.
+
+00:00:44.485 --> 00:00:50.953
+NebulaDB shows its working: the question was turned into a seven hundred and sixty-eight dimension vector
+
+00:00:50.953 --> 00:00:56.004
+by nomic embed text, then every vector in the bucket was scored, and the top three
+
+00:00:56.004 --> 00:00:56.312
+kept.
+
+00:00:56.788 --> 00:01:02.667
+Why ranked shows each hit's distance and similarity, so a surprising result can be explained rather
+
+00:01:02.667 --> 00:01:03.617
+than guessed at.
+
+00:01:04.078 --> 00:01:05.786
+Meaning isn't everything.
+
+00:01:05.786 --> 00:01:10.432
+Support teams also search for exact codes, like error four two nine.
+
+00:01:10.432 --> 00:01:16.445
+Tick hybrid, and NebulaDB blends vector similarity with keyword relevance, in one query.
+
+00:01:16.901 --> 00:01:20.790
+The rate-limits article comes out on top, well clear of the rest.
+
+00:01:20.790 --> 00:01:24.320
+The score is now a fused relevance, where higher is better.
+
+00:01:24.787 --> 00:01:30.229
+And the explain panel now shows both scans, vector and keyword, and how they were fused
+
+00:01:30.229 --> 00:01:31.292
+into one ranking.
+
+00:01:31.759 --> 00:01:37.135
+Ask in plain words, get the passages that mean the same thing, and see exactly how
+
+00:01:37.135 --> 00:01:38.446
+each one was ranked.
+
+00:01:38.446 --> 00:01:40.872
+Add keywords when exact terms matter.

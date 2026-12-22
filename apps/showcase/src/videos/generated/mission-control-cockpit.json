@@ -1,0 +1,55 @@
+{
+  "slug": "mission-control-cockpit",
+  "title": "Mission Control Cockpit",
+  "topic": "Cluster & ops",
+  "tags": [
+    "mission control",
+    "cockpit",
+    "monitoring",
+    "dashboard",
+    "xdcr",
+    "data integrity",
+    "ops",
+    "cluster health"
+  ],
+  "summary": "NebulaDB Mission Control: one live screen for the whole cluster, with the leader, follower and second region, cross-region replication, alerts, a data-integrity check and the operator controls.",
+  "tab": null,
+  "hash": "#/cockpit",
+  "level": "Demo",
+  "duration": 107,
+  "src": "/videos/mission-control-cockpit.mp4",
+  "poster": "/videos/posters/mission-control-cockpit.jpg",
+  "captions": "/videos/captions/mission-control-cockpit.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 13,
+      "title": "Mission status"
+    },
+    {
+      "t": 26,
+      "title": "Leader, follower, region B"
+    },
+    {
+      "t": 49,
+      "title": "Readiness and events"
+    },
+    {
+      "t": 59,
+      "title": "Data integrity"
+    },
+    {
+      "t": 81,
+      "title": "Mission controls"
+    },
+    {
+      "t": 97,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "When something goes wrong at two in the morning, the on-call engineer needs one screen that says whether the data is safe. Mission Control is that screen for NebulaDB: every node, every region and every alert, live.\n\nThe status bar is the one-line answer. Mission status, the number of nodes, how many peers are healthy, whether cross-region replication is running, and the document gap between copies.\n\nUnderneath, one tile per copy of the data. The leader, with its model, documents, region and request counts. The follower in the same region, with its documents and its gap to the leader.\n\nThen cross-region replication: the leader's documents flowing to region B, the number of remotes, and the replication state. Last, live load and the alerts panel.\n\nThe readiness rail tracks the cluster from boot, through health and replication, to nominal. Below it, the latest writes from the audit log stream past as they happen.\n\nData integrity is the proof. Documents on the leader, the follower and region B side by side, the largest gap, and the write-ahead log on disk. When every copy agrees, the verdict reads zero delta, peers aligned.\n\nBeside it, the live signal log: every change the cockpit notices, from the leader and from replication, time-stamped.\n\nAnd the mission controls. Snapshot, compact the log, and promote the follower all act on the real cluster, so we do not press them on this shared environment. Refresh, and the links to the Cluster, Rebalance and Admin tabs, take you straight to the detail.\n\nOne screen for the whole cluster. Every copy of the data, replication across regions, live alerts, and proof the copies agree.",
+  "recordedAt": "2026-12-06"
+}

@@ -51,13 +51,30 @@ server:
   # Oct 15: 64Gi -> 96Gi in place to finish the full 5.17M active register
   # (~53Gi settled + ~30Gi snapshot peak projected). debworker00 has
   # ~125Gi allocatable.
+  #
+  # Nov 28 (design 0015): request 8Gi -> 44Gi. The leader settles at
+  # ~42Gi; with an 8Gi request it was the kubelet's first eviction choice
+  # under node memory pressure (eviction ranks by usage above request),
+  # and the scheduler packed the node as if it were small. Requests now
+  # track the settled working set; the limit keeps the snapshot-peak
+  # headroom. The memory autoscaler CronJob (memoryAutoscaler below)
+  # grows/shrinks these in place, without restarts, between deploys.
   resources:
     limits:
       cpu: "4"
       memory: "96Gi"
+    # Dec 6: cpu 500m -> 1500m. debworker00 also runs CI; under contention
+    # kubepods shares CPU by request, and 500m left the leader starved
+    # (showcase hangs). Applied in place on the live pod.
     requests:
-      cpu: "500m"
-      memory: "8Gi"
+      cpu: "1500m"
+      memory: "44Gi"
+
+  # Every serving copy counts toward one budget: a node drain may evict
+  # one of leader / follower / region-b at a time, never two.
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 2
 
   # Embeddings: LAN Ollama nomic-embed-text @ 768 through the outbound
   # Service below (both Ollama instances on 192.168.1.177). It is ~3x the
@@ -67,6 +84,12 @@ server:
   # (docs/runbooks/embed-migrate.md).
   # LLM: public gateway (NEBULA_LLM_OLLAMA_TOKEN → x-api-key JWT).
   env:
+    # Default only. The real embed key is NEBULA_OPENAI_API_KEY in the
+    # nebuladb-secrets Secret (RustLLM's `nebuladb-prod` key, limited to
+    # nomic-embed-text); the Secret is mounted after this ConfigMap, so it
+    # wins. Ollama ignores auth, so one Bearer key serves every LAN
+    # endpoint. Keep this default: with no key at all the server would
+    # not use the OpenAI-compatible embedder.
     NEBULA_OPENAI_API_KEY: "ollama"
     NEBULA_OPENAI_BASE_URL: "http://nebuladb-ollama-lan:11434/v1"
     NEBULA_OPENAI_MODEL: "nomic-embed-text"
@@ -75,6 +98,12 @@ server:
     NEBULA_LLM_OLLAMA_URL: "https://ollama.workstation.co.uk"
     NEBULA_LLM_MODEL: "llama3.2:3b-dash"
     NEBULA_LLM_READ_TIMEOUT_SECS: "90"
+    # Design 0015: when both LAN Ollama instances are down, embed through
+    # the public gateway (same nomic-embed-text @ 768 that int uses) with
+    # the NEBULA_LLM_OLLAMA_TOKEN x-api-key. Only reached after every LAN
+    # endpoint has failed the request.
+    NEBULA_EMBED_FALLBACK_BASE_URL: "https://ollama.workstation.co.uk/v1"
+    NEBULA_EMBED_FALLBACK_AUTH: "x-api-key"
 
   # The Oct 2026 cutover set these with `kubectl set env` on all three
   # server Deployments; explicit env beats the ConfigMap, so Helm must
@@ -86,7 +115,7 @@ server:
     # each (templates/ollama-lan-service.yaml). A dead instance sits out
     # a cooldown instead of failing every connection balanced onto it.
     - name: NEBULA_OPENAI_BASE_URLS
-      value: "http://nebuladb-ollama-lan-0:11434/v1,http://nebuladb-ollama-lan-1:11434/v1"
+      value: "http://nebuladb-ollama-lan-0:11434/v1,http://nebuladb-ollama-lan-1:11434/v1,http://nebuladb-ollama-lan-2:11434/v1"
     - name: NEBULA_OPENAI_MODEL
       value: "nomic-embed-text"
     - name: NEBULA_OPENAI_AUTH
@@ -142,6 +171,19 @@ apiIngress:
   enabled: true
   className: traefik
   host: api.nebuladb.net
+  # Reads fail over leader -> follower -> region-b (design 0015).
+  readFailover:
+    enabled: true
+
+# In-cluster Prometheus scrape for the Grafana "NebulaDB" dashboards
+# (grafana.workstation.co.uk). Replaces the obs stack's static job that
+# scraped https://showcase.nebuladb.net/metrics, which broke once the
+# showcase put /metrics behind its sign-in (302 -> /login, HTML).
+serviceMonitor:
+  enabled: true
+  interval: 30s
+  targetLabels:
+    cluster: nebuladb-prod
 
 showcase:
   enabled: true
@@ -248,6 +290,29 @@ showcase:
         label: Workstation Shop EE
         origins:
           - https://shop.workstationai.ee
+      ws_266178f3a019f80f:
+        host: www.workstation.tw
+        label: Workstation TW
+        origins:
+          - https://www.workstation.tw
+          - https://workstation.tw
+      ws_5e8be592d3326956:
+        host: www.workstationai.ch
+        label: Workstation AI CH
+        origins:
+          - https://www.workstationai.ch
+          - https://workstationai.ch
+      ws_c735620511a1128a:
+        host: www.workstationai.com.au
+        label: Workstation AI AU
+        origins:
+          - https://www.workstationai.com.au
+          - https://workstationai.com.au
+      ws_ef02537b6242cae9:
+        host: shop.workstationai.com.au
+        label: Workstation Shop AU
+        origins:
+          - https://shop.workstationai.com.au
       ws_3f4017043fbb01be:
         host: daybook.co.uk
         label: Daybook
@@ -311,13 +376,14 @@ ha:
       size: 50Gi
     # Mirror needs a large working set; 64Gi leaves ~headroom beside the
     # leader's 96Gi limit on the same ~128Gi node.
+    # Nov 28: request 8Gi -> 46Gi (settled ~43.5Gi), as for the leader.
     resources:
       limits:
         cpu: "4"
         memory: "64Gi"
       requests:
-        cpu: "500m"
-        memory: "8Gi"
+        cpu: "1500m"   # Dec 6: as for the leader
+        memory: "46Gi"
   crossRegion:
     enabled: true
     region: us-east-1
@@ -341,13 +407,31 @@ ha:
     # debian004, whose CPU *requests* sit at ~98% of 8 cores from other
     # tenants. 500m left the pod Pending (6 Nov 2026) and XDCR showed
     # "transport: transport error"; idle WAL tailing uses far less.
+    # Nov 28: memory request 8Gi -> 32Gi (settled ~31Gi).
     resources:
       limits:
         cpu: "4"
         memory: "56Gi"
       requests:
         cpu: "100m"
-        memory: "8Gi"
+        memory: "32Gi"
+
+watchdog:
+  enabled: true
+  publicUrls:
+    - https://showcase.nebuladb.net/livez
+    - https://api.nebuladb.net/healthz
+
+# In-place memory grow/shrink (design 0015). Ceilings respect each node:
+# debworker00 ~125Gi allocatable (leader + follower), debian004 ~62Gi
+# (region-b). Starts in dry-run: flip after a day of sane logs.
+memoryAutoscaler:
+  enabled: true
+  dryRun: true
+  ceilings:
+    server: 112Gi
+    server-follower: 96Gi
+    server-region-b: 58Gi
 
 ollamaLan:
   enabled: true
@@ -355,3 +439,8 @@ ollamaLan:
   endpoints:
     - { ip: 192.168.1.177, port: 11434 }
     - { ip: 192.168.1.177, port: 11437 }
+    # RustLLM (llama-server, nomic-embed-text v1.5 f16) on the same Mac.
+    # Same vectors as Ollama (cosine 1.0000 on samples), so no re-embed.
+    # Requires the Bearer key; replaces 11434/11437 once Ollama is retired
+    # (RustLLM's switch-from-ollama.sh).
+    - { ip: 192.168.1.177, port: 8080, shared: false }

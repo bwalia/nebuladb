@@ -1,0 +1,50 @@
+{
+  "slug": "lookalike-accounts",
+  "title": "Lookalike Accounts",
+  "topic": "Vector search",
+  "tags": [
+    "lookalike",
+    "icp",
+    "prospecting",
+    "sales",
+    "go to market",
+    "account based marketing",
+    "similar companies"
+  ],
+  "summary": "Pick a won customer and get a ranked shortlist of prospects that look like it, using one semantic query with stage and industry filters.",
+  "tab": "lookalike",
+  "hash": null,
+  "level": "Demo",
+  "duration": 86,
+  "src": "/videos/lookalike-accounts.mp4",
+  "poster": "/videos/posters/lookalike-accounts.jpg",
+  "captions": "/videos/captions/lookalike-accounts.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 16,
+      "title": "Start from a won customer"
+    },
+    {
+      "t": 37,
+      "title": "A ranked shortlist"
+    },
+    {
+      "t": 50,
+      "title": "Lock a different industry"
+    },
+    {
+      "t": 61,
+      "title": "Another profile"
+    },
+    {
+      "t": 75,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Your best next customers look like the ones you have already won. Lookalike search takes a won account, your ideal customer profile, and finds the prospects in your CRM that read most like it. No scoring spreadsheet, just NebulaDB.\n\nPick a customer we have already won: Ledgerly, invoicing software for accountants. Its whole CRM record becomes the search.\n\nFind lookalikes runs one query. Semantic match on the record, then plain filters: only prospects, not customers, and the same industry as the customer, software as a service.\n\nThe shortlist comes back ranked. Each row shows industry, country, headcount and revenue, so a rep can see why it fits. The fit score is relative to the others in this list, best first.\n\nMarketing wants a fintech campaign. Lock the industry to fintech and run it again. The query changes one line, and the shortlist becomes the payments start-up that reads most like our customer.\n\nNow a manufacturing customer: NorthGrid, a telecoms equipment maker. Its closest prospect is GridNorth Components, an industrial sensor firm in Germany. A ready-made target for a European expansion play.\n\nLookalike prospecting straight from your CRM: describe nothing, just point at a customer you won, and let one query rank the rest.",
+  "recordedAt": "2026-12-06"
+}
