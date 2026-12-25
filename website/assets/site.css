@@ -1380,3 +1380,23 @@ select,
 .faq details { border-bottom: 1px solid var(--line); }
 .faq summary { padding: 18px 0; font-weight: 600; cursor: pointer; }
 .faq p { color: var(--muted); max-width: 65ch; }
+
+/* ------------------------------------------------------------ contact */
+.contact-grid { align-items: start; }
+.contact-steps { margin: 0; padding-left: 1.2em; color: var(--muted); }
+.contact-steps li { margin: 0.6em 0; }
+.enquiry { gap: 16px; }
+.enquiry textarea { padding: 10px 12px; resize: vertical; line-height: 1.5; }
+.enquiry .notice {
+  padding: 12px 14px;
+  border: 1px solid var(--warn);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+}
+.enquiry .notice strong { color: var(--text); }
+.enquiry .form-error { color: var(--bad); font-size: var(--fs-sm); }
+.enquiry [aria-invalid="true"] { border-color: var(--bad); }
+.enquiry .hp { position: absolute; left: -9999px; }
+.enquiry .privacy { font-size: var(--fs-xs); }
+.enquiry[hidden] { display: none; }
+.contact-alt { margin-top: 1.5rem; color: var(--muted); font-size: var(--fs-sm); }
