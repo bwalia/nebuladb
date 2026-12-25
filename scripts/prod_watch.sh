@@ -23,6 +23,20 @@ problems=()
 problem() { problems+=("$*"); }
 k() { kubectl -n "$NS" "$@"; }
 
+# A runner without the tools or without cluster access knows nothing about
+# prod: say that, instead of reporting an outage (or "ok") it can't see.
+preflight() {
+  local t err
+  for t in "$@"; do
+    command -v "$t" >/dev/null 2>&1 || problem "check could not run: $t is not installed on $(hostname)"
+  done
+  [ "${#problems[@]}" -eq 0 ] || return 1
+  if ! err=$(k get deploy "$RELEASE" --request-timeout=20s -o name 2>&1); then
+    problem "check could not run: cannot read deployment $RELEASE in $NS: ${err:0:200}"
+    return 1
+  fi
+}
+
 health() {
   local d spec ready paused
   for d in "$RELEASE" "$RELEASE-follower" "$RELEASE-region-b" "$RELEASE-showcase"; do
@@ -85,9 +99,19 @@ drift() {
   helm dependency build "$CHART" >/dev/null 2>&1 || true
   # NEBULA_DEPLOYED_AT and similar per-render stamps change every
   # render; diff ignores them via the filter below.
-  out=$(helm template "$RELEASE" "$CHART" -n "$NS" -f "$CHART/values-$NS.yaml" \
-        --set server.image.tag="$tag" --set showcase.image.tag="${stag:-$tag}" 2>/dev/null \
-      | kubectl diff -n "$NS" -f - 2>/dev/null \
+  local rendered diff rc
+  if ! rendered=$(helm template "$RELEASE" "$CHART" -n "$NS" -f "$CHART/values-$NS.yaml" \
+        --set server.image.tag="$tag" --set showcase.image.tag="${stag:-$tag}" 2>/dev/null); then
+    problem "drift check could not run: helm template failed"
+    return
+  fi
+  # kubectl diff: 0 = same, 1 = differs, above 1 = it failed.
+  diff=$(printf '%s\n' "$rendered" | kubectl diff -n "$NS" -f - 2>/dev/null); rc=$?
+  if [ "$rc" -gt 1 ]; then
+    problem "drift check could not run: kubectl diff exited $rc"
+    return
+  fi
+  out=$(printf '%s\n' "$diff" \
       | grep -E '^[-+] ' \
       | grep -v -E 'NEBULA_DEPLOYED_AT|deployed-at|generation:|checksum/|helm.sh/chart|app.kubernetes.io/version|deployment.kubernetes.io/revision|meta.helm.sh/release-|kubectl.kubernetes.io/restartedAt|nebuladb.net/nginx-config|^[-+] +annotations:$' )
   if [ -n "$out" ]; then
@@ -96,8 +120,8 @@ drift() {
 }
 
 case "${1:-}" in
-  health) health ;;
-  drift) drift ;;
+  health) preflight kubectl curl && health ;;
+  drift) preflight kubectl helm && drift ;;
   *) echo "usage: NS=<ns> $0 health|drift" >&2; exit 2 ;;
 esac
 
