@@ -30,6 +30,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # deploy-k3s installs kubectl + helm here when the runner has none,
+      # but adds the folder to PATH for its own job only. Without this every
+      # check failed with "kubectl: command not found" and Slack was told
+      # the follower was scaled to 0.
+      - name: Add kubectl + helm to PATH
+        run: |
+          echo "$HOME/.local/bin" >>"$GITHUB_PATH"
+          if [ -d /opt/homebrew/bin ]; then echo /opt/homebrew/bin >>"$GITHUB_PATH"; fi
+
       - name: Write kubeconfig
         run: |
           set -euo pipefail
