@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en-GB" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NebulaDB pricing — free for open source projects, contracts for enterprise</title>
+  <meta name="description" content="NebulaDB is free for open source projects. Enterprises get contracts with support and SLAs, priced by cluster or by region with XDCR." />
+  <link rel="canonical" href="https://nebuladb.net/pricing.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://nebuladb.net/pricing.html" />
+  <meta property="og:title" content="NebulaDB pricing — free for open source projects, contracts for enterprise" />
+  <meta property="og:description" content="NebulaDB is free for open source projects. Enterprises get contracts with support and SLAs, priced by cluster or by region with XDCR." />
+  <meta property="og:image" content="https://nebuladb.net/assets/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("nebula-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/site.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="NebulaDB home">
+        <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+          <rect class="cell-off" x="0" y="10" width="6" height="6" rx="1"/><rect class="cell-off" x="8" y="10" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="10" width="6" height="6" rx="1"/>
+          <rect class="cell-off" x="0" y="18" width="6" height="6" rx="1"/><rect class="cell-on" x="8" y="18" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="18" width="6" height="6" rx="1"/>
+          <rect class="cell-off" x="0" y="26" width="6" height="6" rx="1"/><rect class="cell-off" x="8" y="26" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="26" width="6" height="6" rx="1"/>
+          <circle class="cell-on" cx="29" cy="3" r="3"/>
+        </svg>
+        NebulaDB
+      </a>
+      <nav class="nav" id="site-nav" aria-label="Primary">
+        <a href="/features.html">Features</a>
+        <a href="/agents.html">AI agents</a>
+        <a href="/enterprise.html">Enterprise</a>
+        <a href="/use-cases.html">Use cases</a>
+        <a href="/demos.html">Demos</a>
+        <a href="/pricing.html" aria-current="page">Pricing</a>
+        <a href="/blog/">Blog</a>
+        <a href="https://github.com/bwalia/nebuladb">GitHub</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch colour theme">
+          <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+        <a class="btn btn-primary btn-sm" href="https://showcase.nebuladb.net">Live showcase</a>
+        <button class="icon-btn menu-btn" type="button" data-menu aria-controls="site-nav" aria-expanded="false" aria-label="Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+    <main id="main">
+    <section class="hero">
+      <div class="wrap">
+          <p class="eyebrow">Pricing</p>
+          <h1>Free for open source projects. <span class="accent">Contracts for enterprise.</span></h1>
+          <p class="lead">Every plan runs the same database with the same features. Enterprise contracts add people, promises and an SLA.</p>
+          
+      </div>
+    </section>
+    <section class="pricing-plans" aria-label="Plans"><div class="wrap"><ul class="grid grid-3 plain">
+          <li class="card plan"><h2>Community</h2><p>For open source projects, and for running NebulaDB inside your own organisation.</p><p class="price">Free</p><p class="price-note">No card, no sign-up</p><ul class="ticks"><li>Every database feature</li><li>Run it on your own machines</li><li>Community help on GitHub</li></ul><a class="btn btn-secondary" href="/#quickstart">Get started</a></li>
+          <li class="card plan"><h2>Enterprise</h2><p>For a business running NebulaDB in one region.</p><p class="price">By contract</p><p class="price-note">Priced per cluster</p><ul class="ticks"><li>Support from the engineers who build it</li><li>Response and availability SLA</li><li>Architecture and upgrade reviews</li></ul><a class="btn btn-secondary" href="https://www.workstation.co.uk/en/contact-us">Talk to us</a></li>
+          <li class="card plan plan-featured"><h2>Enterprise multi-region</h2><p>For services that must outlast the loss of a region.</p><p class="price">By contract</p><p class="price-note">Priced per region</p><ul class="ticks"><li>Everything in Enterprise</li><li>XDCR design and rollout</li><li>SLA for replication and region failover</li></ul><a class="btn btn-primary" href="https://www.workstation.co.uk/en/contact-us">Talk to us</a></li>
+        </ul></div></section>
+    <section class="section" id="compare">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Compare</p>
+          <h2>What is in each plan</h2>
+          <p>The database does not change between plans. The service around it does.</p>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Plan comparison"><table class="compare plans">
+          <thead><tr><th scope="col"></th><th scope="col">Community</th><th scope="col">Enterprise</th><th scope="col">Enterprise multi-region</th></tr></thead>
+          <tbody>
+            <tr class="group"><th scope="rowgroup" colspan="4">Database</th></tr>
+            <tr><th scope="row">SQL, documents, vectors and hybrid search</th><td><span class="tick">Yes</span></td><td><span class="tick">Yes</span></td><td><span class="tick">Yes</span></td></tr>
+            <tr><th scope="row">RAG with citations, 24 MCP tools, agent memory</th><td><span class="tick">Yes</span></td><td><span class="tick">Yes</span></td><td><span class="tick">Yes</span></td></tr>
+            <tr><th scope="row">Backups, audit log, metrics and dashboards</th><td><span class="tick">Yes</span></td><td><span class="tick">Yes</span></td><td><span class="tick">Yes</span></td></tr>
+            <tr><th scope="row">Kubernetes operator and Helm chart</th><td><span class="tick">Yes</span></td><td><span class="tick">Yes</span></td><td><span class="tick">Yes</span></td></tr>
+            <tr><th scope="row">XDCR between regions</th><td>Yes, self-managed</td><td>Yes, self-managed</td><td>Designed and supported</td></tr>
+            <tr class="group"><th scope="rowgroup" colspan="4">Service</th></tr>
+            <tr><th scope="row">Support</th><td>GitHub issues</td><td>Named contact, agreed hours</td><td>Named contact, agreed hours</td></tr>
+            <tr><th scope="row">SLA</th><td><span class="none">–</span></td><td>One region</td><td>Every contracted region</td></tr>
+            <tr><th scope="row">Architecture and sizing review</th><td><span class="none">–</span></td><td><span class="tick">Yes</span></td><td><span class="tick">Yes</span></td></tr>
+            <tr><th scope="row">Upgrade planning</th><td><span class="none">–</span></td><td><span class="tick">Yes</span></td><td><span class="tick">Yes</span></td></tr>
+            <tr><th scope="row">Region failover drills</th><td><span class="none">–</span></td><td><span class="none">–</span></td><td><span class="tick">Yes</span></td></tr>
+            <tr><th scope="row">Input on the roadmap</th><td>GitHub issues</td><td>Direct</td><td>Direct</td></tr>
+            <tr class="group"><th scope="rowgroup" colspan="4">Price</th></tr>
+            <tr><th scope="row">Licence</th><td><a href="https://github.com/bwalia/nebuladb/blob/main/LICENSE">Business Source License 1.1</a></td><td>Agreed in the contract</td><td>Agreed in the contract</td></tr>
+            <tr><th scope="row">Sell it, host it for a fee or build it into a paid product</th><td><span class="none">Needs a contract</span></td><td>Agreed in the contract</td><td>Agreed in the contract</td></tr>
+            <tr><th scope="row">You pay</th><td>Nothing</td><td>Contract, per cluster</td><td>Contract, per region</td></tr>
+          </tbody></table></div>
+      </div>
+    </section>
+    <section class="section" id="sla">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">SLA</p>
+          <h2>What an SLA covers, by number of regions</h2>
+          <p>More regions make stronger promises possible. Exact targets are set in your contract, after a pilot on your workload.</p>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="SLA scope by number of regions"><table class="compare plans">
+          <thead><tr><th scope="col"></th><th scope="col">One region</th><th scope="col">Two regions with XDCR</th><th scope="col">Three or more regions</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Layout</th><td>Leader and followers</td><td>Each region is home to some buckets and reads all of them</td><td>As two regions, scoped and tested with you before signing</td></tr>
+            <tr><th scope="row">If a node fails</th><td>Promote a follower</td><td>Promote a follower in that region</td><td>Promote a follower in that region</td></tr>
+            <tr><th scope="row">If a region fails</th><td>Restore from backup elsewhere</td><td>Reads continue in the other region; re-home buckets to resume writes</td><td>Reads continue in the others; choose which takes over writes</td></tr>
+            <tr><th scope="row">Data at risk if a region is lost</th><td>Anything since the last off-site backup</td><td>Writes not yet replicated</td><td>Writes not yet replicated</td></tr>
+            <tr><th scope="row">Set in the contract</th><td>Availability, response times, backup schedule</td><td>Also replication lag and recovery time</td><td>Also the failover order</td></tr>
+            <tr><th scope="row">Checked by</th><td>Health checks and metrics</td><td>Also lag alerts and failover drills</td><td>Also lag alerts and failover drills</td></tr>
+          </tbody></table></div>
+      </div>
+    </section>
+    <section class="section" id="faq">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Questions</p>
+          <h2>Pricing questions</h2>
+          <p>Something else? <a href="https://www.workstation.co.uk/en/contact-us">Ask us</a>.</p>
+        </div>
+        <div class="faq"><details><summary>What licence does NebulaDB use?</summary><p>The <a href="https://github.com/bwalia/nebuladb/blob/main/LICENSE">Business Source License 1.1</a>, with the same terms Couchbase uses for its server source. You can read, change and share the code and run it in production. It is source-available rather than open source, and each version becomes Apache-2.0 within four years of its release.</p></details><details><summary>When does a business need a contract?</summary><p>When you want to sell NebulaDB, offer it as a paid hosted service or include it in a product you charge for. Using it inside your own organisation is free. You may still want a contract for support and an SLA.</p></details><details><summary>What sets the price of a contract?</summary><p>The number of clusters or regions, how much data you hold, and the support hours and response times you need. You get a written quote after a scoping call.</p></details><details><summary>Are any features locked?</summary><p>No. Every plan runs the same public code. A contract buys support, planning, an SLA and any commercial rights you need.</p></details><details><summary>Do you host it?</summary><p>No. You run NebulaDB on your own cloud, Kubernetes cluster or servers, and we support you there.</p></details><details><summary>Are AI model costs included?</summary><p>No. You choose the model. Local models through Ollama have no per-token fee; hosted models are billed by their provider. The embedding cache avoids paying twice for the same text.</p></details><details><summary>Can we start free and move to a contract later?</summary><p>Yes. It is the same software, so there is nothing to migrate.</p></details></div>
+      </div>
+    </section>
+    <section class="night" aria-labelledby="cta-title">
+      <div class="wrap">
+        <div><h2 id="cta-title">Get a quote</h2><p>Tell us how many regions you need, how much data you hold and what recovery you expect.</p></div>
+        <div class="cta-row"><a class="btn btn-primary" href="https://www.workstation.co.uk/en/contact-us">Talk to us</a><a class="btn btn-secondary" href="/enterprise.html">Enterprise features</a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <a class="brand" href="/" aria-label="NebulaDB home">
+            <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+              <rect class="cell-off" x="0" y="10" width="6" height="6" rx="1"/><rect class="cell-off" x="8" y="10" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="10" width="6" height="6" rx="1"/>
+              <rect class="cell-off" x="0" y="18" width="6" height="6" rx="1"/><rect class="cell-on" x="8" y="18" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="18" width="6" height="6" rx="1"/>
+              <rect class="cell-off" x="0" y="26" width="6" height="6" rx="1"/><rect class="cell-off" x="8" y="26" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="26" width="6" height="6" rx="1"/>
+              <circle class="cell-on" cx="29" cy="3" r="3"/>
+            </svg>
+            NebulaDB
+          </a>
+          <p style="margin-top:12px;max-width:40ch">The enterprise AI database, written in Rust. SQL, documents, vectors, RAG and agents in one binary.</p>
+        </div>
+        <div>
+          <h4>Product</h4>
+          <ul>
+            <li><a href="/features.html">Features</a></li>
+            <li><a href="/agents.html">AI agents</a></li>
+            <li><a href="/enterprise.html">Enterprise</a></li>
+            <li><a href="/use-cases.html">Use cases</a></li>
+            <li><a href="/demos.html">Demos</a></li>
+            <li><a href="/pricing.html">Pricing</a></li>
+            <li><a href="/architecture.html">Architecture</a></li>
+            <li><a href="https://showcase.nebuladb.net">Live showcase</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Developers</h4>
+          <ul>
+            <li><a href="https://github.com/bwalia/nebuladb">GitHub</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/docs/openapi.yaml">OpenAPI spec</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/tree/main/docs/design">Design docs</a></li>
+            <li><a href="https://hub.docker.com/r/bwalia/nebula-server">Docker images</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/LICENSE">Licence (BSL 1.1)</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Read</h4>
+          <ul>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/PROBLEMS_SOLVED.md">Problems solved</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/USE_CASES.md">Use cases</a></li>
+            <li><a href="/blog/">Engineering blog</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/docs/technotes/active-active-xdcr.md">Multi-region XDCR</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-base">
+        <span>© <span id="year">2026</span> NebulaDB · nebuladb.net</span>
+        <span>Built in Rust · hosted on GitHub Pages</span>
+        <span>Sponsored by <a href="https://www.workstation.co.uk/en" target="_blank" rel="noopener">Workstation</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

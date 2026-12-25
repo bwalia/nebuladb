@@ -114,4 +114,4 @@ go run ./cmd/manager --enable-webhooks=false
 
 ## License
 
-Apache-2.0 (matches the parent NebulaDB project).
+Business Source License 1.1, the same as the parent NebulaDB project. See [`LICENSE`](../LICENSE).

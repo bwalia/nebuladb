@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en-GB" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NebulaDB for AI agents — memory, search, SQL and MCP in one database</title>
+  <meta name="description" content="The modern database for AI and agents: long-term memory, hybrid search, SQL, cited answers and 24 MCP tools in one Rust database." />
+  <link rel="canonical" href="https://nebuladb.net/agents.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://nebuladb.net/agents.html" />
+  <meta property="og:title" content="NebulaDB for AI agents — memory, search, SQL and MCP in one database" />
+  <meta property="og:description" content="The modern database for AI and agents: long-term memory, hybrid search, SQL, cited answers and 24 MCP tools in one Rust database." />
+  <meta property="og:image" content="https://nebuladb.net/assets/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("nebula-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/site.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="NebulaDB home">
+        <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+          <rect class="cell-off" x="0" y="10" width="6" height="6" rx="1"/><rect class="cell-off" x="8" y="10" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="10" width="6" height="6" rx="1"/>
+          <rect class="cell-off" x="0" y="18" width="6" height="6" rx="1"/><rect class="cell-on" x="8" y="18" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="18" width="6" height="6" rx="1"/>
+          <rect class="cell-off" x="0" y="26" width="6" height="6" rx="1"/><rect class="cell-off" x="8" y="26" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="26" width="6" height="6" rx="1"/>
+          <circle class="cell-on" cx="29" cy="3" r="3"/>
+        </svg>
+        NebulaDB
+      </a>
+      <nav class="nav" id="site-nav" aria-label="Primary">
+        <a href="/features.html">Features</a>
+        <a href="/agents.html" aria-current="page">AI agents</a>
+        <a href="/enterprise.html">Enterprise</a>
+        <a href="/use-cases.html">Use cases</a>
+        <a href="/demos.html">Demos</a>
+        <a href="/pricing.html">Pricing</a>
+        <a href="/blog/">Blog</a>
+        <a href="https://github.com/bwalia/nebuladb">GitHub</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch colour theme">
+          <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+        <a class="btn btn-primary btn-sm" href="https://showcase.nebuladb.net">Live showcase</a>
+        <button class="icon-btn menu-btn" type="button" data-menu aria-controls="site-nav" aria-expanded="false" aria-label="Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+    <main id="main">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="eyebrow">Database for AI agents</p>
+          <h1>The modern database for <span class="accent">AI and agents</span></h1>
+          <p class="lead">Agents need to remember, look things up, act and be checked. NebulaDB does all four in one database, and any agent that speaks MCP can use it without custom glue.</p>
+          <div class="cta-row"><a class="btn btn-primary" href="#connect">Connect an agent</a><a class="btn btn-secondary" href="/demos.html#agents">Watch agents use it</a></div>
+        </div>
+        <div class="code"><div class="code-bar">Connect Claude Code<button class="copy-btn" type="button">copy</button></div>
+<pre><span class="c"># 1. start the MCP server beside NebulaDB</span>
+cargo run --release -p nebula-mcp
+
+<span class="c"># 2. point your agent at it</span>
+claude mcp add --transport http nebuladb \
+  http://localhost:8090/mcp \
+  --header <span class="s">"Authorization: Bearer $NEBULA_API_KEY"</span></pre></div>
+      </div>
+    </section>
+    <section class="section" id="why">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">What agents need</p>
+          <h2>Four jobs, one database</h2>
+          <p>Most agent stacks spread these across a vector store, a cache, a SQL database and a logging service.</p>
+        </div>
+        <ul class="grid grid-4 plain">
+          <li class="card reveal"><span class="card-index">Remember</span><h3>Memory that lasts</h3><p><code>remember</code> and <code>recall</code> keep facts and preferences per user. They live in the same store as your other data, with the same write-ahead log and backups.</p></li>
+          <li class="card reveal"><span class="card-index">Look up</span><h3>Meaning and exact filters</h3><p>One SQL query ranks by meaning and filters by region, price or date. Hybrid search also catches the error codes and SKUs that embeddings miss.</p></li>
+          <li class="card reveal"><span class="card-index">Answer</span><h3>Grounded, with sources</h3><p>Retrieval and generation run in one call. Answers cite the passages they used, and retrieved text is marked as data, not instructions.</p></li>
+          <li class="card reveal"><span class="card-index">Be checked</span><h3>Every write on record</h3><p>Writes go to the audit log with a hashed caller ID. Every tool declares whether it writes, so your agent host can ask a person first.</p></li>
+        </ul>
+      </div>
+    </section>
+    <section class="section" id="tools">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">MCP tools</p>
+          <h2>24 tools, ready to call</h2>
+          <p>Built into the project. Nineteen only read; the five that write say so.</p>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="MCP tools by job"><table class="compare tools">
+          <thead><tr><th scope="col">Job</th><th scope="col">Tools</th><th scope="col">Writes?</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Query and search</th><td><code>execute_sql</code> <code>explain_query</code> <code>semantic_search</code> <code>vector_search</code> <code>azure_search</code> <code>list_indexes</code></td><td>No</td></tr>
+            <tr><th scope="row">Answer</th><td><code>answer_question</code></td><td>No</td></tr>
+            <tr><th scope="row">Remember</th><td><code>remember</code> <code>recall</code></td><td><code>remember</code></td></tr>
+            <tr><th scope="row">Documents</th><td><code>insert_document</code> <code>get_document</code> <code>delete_document</code> <code>list_buckets</code></td><td><code>insert_document</code> <code>delete_document</code></td></tr>
+            <tr><th scope="row">Watch the cluster</th><td><code>cluster_health</code> <code>replication_status</code> <code>reliability_status</code> <code>durability_status</code> <code>server_stats</code> <code>slow_queries</code></td><td>No</td></tr>
+            <tr><th scope="row">Govern</th><td><code>audit_log</code> <code>list_backups</code> <code>create_snapshot</code></td><td><code>create_snapshot</code></td></tr>
+            <tr><th scope="row">Load company data</th><td><code>companies_house_search</code> <code>companies_house_ingest</code></td><td><code>companies_house_ingest</code></td></tr>
+          </tbody></table></div>
+      </div>
+    </section>
+    <section class="section" id="connect">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">How it works</p>
+          <h2>From first call to long-term memory</h2>
+          <p>The MCP server holds no data. It passes your agent’s token to NebulaDB, so an agent can do only what that token allows.</p>
+        </div>
+        <div class="grid grid-2">
+          <div class="code"><div class="code-bar">tools/call · remember<button class="copy-btn" type="button">copy</button></div>
+<pre>{ <span class="k">"name"</span>: <span class="s">"remember"</span>,
+  <span class="k">"arguments"</span>: {
+    <span class="k">"user_id"</span>: <span class="s">"u-481"</span>,
+    <span class="k">"kind"</span>: <span class="s">"preference"</span>,
+    <span class="k">"text"</span>: <span class="s">"Prefers delivery on Tuesdays"</span> } }</pre></div>
+          <div class="code"><div class="code-bar">tools/call · recall<button class="copy-btn" type="button">copy</button></div>
+<pre>{ <span class="k">"name"</span>: <span class="s">"recall"</span>,
+  <span class="k">"arguments"</span>: {
+    <span class="k">"user_id"</span>: <span class="s">"u-481"</span>,
+    <span class="k">"query"</span>: <span class="s">"when should we deliver?"</span>,
+    <span class="k">"limit"</span>: 5 } }</pre></div>
+        </div>
+      </div>
+    </section>
+    <section class="section" id="demos">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">See it</p>
+          <h2>Agents at work</h2>
+          <p>Recorded on the NebulaDB showcase.</p>
+        </div>
+        <ul class="grid grid-2 plain">
+          <li class="video" id="ai-agents-mcp-tools">
+            <video controls preload="none" playsinline width="960" height="600" poster="/assets/videos/posters/ai-agents-mcp-tools.jpg" aria-label="Agents calling MCP tools">
+              <source src="/assets/videos/ai-agents-mcp-tools.mp4" type="video/mp4" />
+              <track kind="captions" src="/assets/videos/captions/ai-agents-mcp-tools.vtt" srclang="en" label="English" />
+            </video>
+            <div class="video-text"><h3>Agents calling MCP tools <span class="card-index">2:11</span></h3><p>Database, SRE and security agents call real MCP tools on a live cluster. The step order is scripted; every tool call and response is real.</p></div>
+          </li>
+          <li class="video" id="secure-agent-guardrails">
+            <video controls preload="none" playsinline width="960" height="600" poster="/assets/videos/posters/secure-agent-guardrails.jpg" aria-label="A banking agent with guardrails">
+              <source src="/assets/videos/secure-agent-guardrails.mp4" type="video/mp4" />
+              <track kind="captions" src="/assets/videos/captions/secure-agent-guardrails.vtt" srclang="en" label="English" />
+            </video>
+            <div class="video-text"><h3>A banking agent with guardrails <span class="card-index">1:34</span></h3><p>Session-bound retrieval, injection checks and masking, with a trace of every server-side decision.</p></div>
+          </li>
+        </ul>
+        <p class="after"><a class="arrow-link" href="/demos.html">All demos</a></p>
+      </div>
+    </section>
+    <section class="section" id="limits">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Before you build</p>
+          <h2>What to plan for</h2>
+          <p>Two limits matter most when agents hold the keys.</p>
+        </div>
+        <ul class="limits">
+          <li><strong>Tokens are not scoped per bucket</strong>A valid key reaches the whole API. Memory is filtered by <code>user_id</code>, but your application must set that ID, never the model.</li>
+          <li><strong>No multi-document transactions</strong>Each write commits on its own. Design agent actions so that a repeat is safe.</li>
+        </ul>
+      </div>
+    </section>
+    <section class="night" aria-labelledby="cta-title">
+      <div class="wrap">
+        <div><h2 id="cta-title">Give your agent a database</h2><p>Free for open source projects. Contracts and SLAs for enterprises.</p></div>
+        <div class="cta-row"><a class="btn btn-primary" href="/#quickstart">Quick start</a><a class="btn btn-secondary" href="/pricing.html">See pricing</a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <a class="brand" href="/" aria-label="NebulaDB home">
+            <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+              <rect class="cell-off" x="0" y="10" width="6" height="6" rx="1"/><rect class="cell-off" x="8" y="10" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="10" width="6" height="6" rx="1"/>
+              <rect class="cell-off" x="0" y="18" width="6" height="6" rx="1"/><rect class="cell-on" x="8" y="18" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="18" width="6" height="6" rx="1"/>
+              <rect class="cell-off" x="0" y="26" width="6" height="6" rx="1"/><rect class="cell-off" x="8" y="26" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="26" width="6" height="6" rx="1"/>
+              <circle class="cell-on" cx="29" cy="3" r="3"/>
+            </svg>
+            NebulaDB
+          </a>
+          <p style="margin-top:12px;max-width:40ch">The enterprise AI database, written in Rust. SQL, documents, vectors, RAG and agents in one binary.</p>
+        </div>
+        <div>
+          <h4>Product</h4>
+          <ul>
+            <li><a href="/features.html">Features</a></li>
+            <li><a href="/agents.html">AI agents</a></li>
+            <li><a href="/enterprise.html">Enterprise</a></li>
+            <li><a href="/use-cases.html">Use cases</a></li>
+            <li><a href="/demos.html">Demos</a></li>
+            <li><a href="/pricing.html">Pricing</a></li>
+            <li><a href="/architecture.html">Architecture</a></li>
+            <li><a href="https://showcase.nebuladb.net">Live showcase</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Developers</h4>
+          <ul>
+            <li><a href="https://github.com/bwalia/nebuladb">GitHub</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/docs/openapi.yaml">OpenAPI spec</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/tree/main/docs/design">Design docs</a></li>
+            <li><a href="https://hub.docker.com/r/bwalia/nebula-server">Docker images</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/LICENSE">Licence (BSL 1.1)</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Read</h4>
+          <ul>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/PROBLEMS_SOLVED.md">Problems solved</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/USE_CASES.md">Use cases</a></li>
+            <li><a href="/blog/">Engineering blog</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/docs/technotes/active-active-xdcr.md">Multi-region XDCR</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-base">
+        <span>© <span id="year">2026</span> NebulaDB · nebuladb.net</span>
+        <span>Built in Rust · hosted on GitHub Pages</span>
+        <span>Sponsored by <a href="https://www.workstation.co.uk/en" target="_blank" rel="noopener">Workstation</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

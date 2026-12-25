@@ -402,3 +402,21 @@ deploy/                Prometheus + Grafana provisioning
 docs/openapi.yaml      REST surface description
 .github/workflows/     Nightly CI
 ```
+
+## License
+
+NebulaDB is source-available under the [Business Source License 1.1](LICENSE)
+(`BUSL-1.1`), with the same terms Couchbase uses for its server source:
+
+- You may read, change and share the code, and run it in production.
+- You may not sell NebulaDB or a derivative of it, offer it as a paid hosted
+  service, or include it in a product or service you charge for, without a
+  commercial license.
+- Each version becomes Apache-2.0 on the Change Date in `LICENSE`, or four
+  years after that version was first published, whichever comes first.
+
+NebulaDB is written and owned by Balinder Singh Walia. For a commercial license,
+email [balinder.walia@gmail.com](mailto:balinder.walia@gmail.com).
+
+This is a summary; the `LICENSE` file is what applies. Versions published
+earlier with Apache-2.0 metadata keep that license.

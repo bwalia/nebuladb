@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en-GB" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NebulaDB use cases — AI search, agents and RAG for business</title>
+  <meta name="description" content="How support, engineering, legal, fraud and operations teams use NebulaDB for AI search, agents and cited answers, with a demo of each." />
+  <link rel="canonical" href="https://nebuladb.net/use-cases.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://nebuladb.net/use-cases.html" />
+  <meta property="og:title" content="NebulaDB use cases — AI search, agents and RAG for business" />
+  <meta property="og:description" content="How support, engineering, legal, fraud and operations teams use NebulaDB for AI search, agents and cited answers, with a demo of each." />
+  <meta property="og:image" content="https://nebuladb.net/assets/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("nebula-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/site.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="NebulaDB home">
+        <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+          <rect class="cell-off" x="0" y="10" width="6" height="6" rx="1"/><rect class="cell-off" x="8" y="10" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="10" width="6" height="6" rx="1"/>
+          <rect class="cell-off" x="0" y="18" width="6" height="6" rx="1"/><rect class="cell-on" x="8" y="18" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="18" width="6" height="6" rx="1"/>
+          <rect class="cell-off" x="0" y="26" width="6" height="6" rx="1"/><rect class="cell-off" x="8" y="26" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="26" width="6" height="6" rx="1"/>
+          <circle class="cell-on" cx="29" cy="3" r="3"/>
+        </svg>
+        NebulaDB
+      </a>
+      <nav class="nav" id="site-nav" aria-label="Primary">
+        <a href="/features.html">Features</a>
+        <a href="/agents.html">AI agents</a>
+        <a href="/enterprise.html">Enterprise</a>
+        <a href="/use-cases.html" aria-current="page">Use cases</a>
+        <a href="/demos.html">Demos</a>
+        <a href="/pricing.html">Pricing</a>
+        <a href="/blog/">Blog</a>
+        <a href="https://github.com/bwalia/nebuladb">GitHub</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch colour theme">
+          <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+        <a class="btn btn-primary btn-sm" href="https://showcase.nebuladb.net">Live showcase</a>
+        <button class="icon-btn menu-btn" type="button" data-menu aria-controls="site-nav" aria-expanded="false" aria-label="Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+    <main id="main">
+    <section class="hero">
+      <div class="wrap">
+          <p class="eyebrow">Use cases</p>
+          <h1>What businesses <span class="accent">build with NebulaDB</span></h1>
+          <p class="lead">Each of these runs in the showcase today, on fictional data. Pick the problem closest to yours and watch it work.</p>
+          <div class="cta-row"><a class="btn btn-primary" href="/demos.html">Watch the demos</a><a class="btn btn-secondary" href="https://www.workstation.co.uk/en/contact-us">Discuss your use case</a></div>
+      </div>
+    </section>
+    <section class="section" id="teams">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">By team</p>
+          <h2>Problems, and how they are solved</h2>
+          <p>The same database sits behind all of them.</p>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Use cases by team"><table class="compare">
+          <thead><tr><th scope="col">Team</th><th scope="col">The problem</th><th scope="col">What NebulaDB does</th><th scope="col">Demo</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Customer support</th><td>Agents spend the first minutes of each ticket working out what it is and who should take it.</td><td>Finds similar resolved tickets, suggests category, priority and team, and drafts a cited reply.</td><td><a href="/demos.html#support-desk">Watch</a></td></tr>
+            <tr><th scope="row">Engineering and SRE</th><td>The fix is in an old postmortem nobody can find at 3am.</td><td>Matches the alert to past incidents and runbooks by meaning, filtered by service and severity.</td><td><a href="/demos.html#incident-copilot">Watch</a></td></tr>
+            <tr><th scope="row">Legal and procurement</th><td>Checking every vendor contract against the playbook takes hours.</td><td>Compares each clause with preferred positions and lists red flags and missing protections.</td><td><a href="/demos.html#contract-review">Watch</a></td></tr>
+            <tr><th scope="row">Fraud and risk</th><td>Analysts need to know if they have seen this pattern before.</td><td>Scores a payment by its most similar labelled transactions, with the evidence shown.</td><td><a href="/demos.html#fraud-neighbours">Watch</a></td></tr>
+            <tr><th scope="row">Delivery management</th><td>Nobody has time to see what changed in the backlog.</td><td>Stores each run, compares them in SQL and writes one weekly summary.</td><td><a href="/demos.html#jira-triage-agent">Watch</a></td></tr>
+            <tr><th scope="row">HR and operations</th><td>Staff ask the same policy questions every day.</td><td>Answers from your own documents, with the source passages on screen.</td><td><a href="/demos.html#rag-chat">Watch</a></td></tr>
+            <tr><th scope="row">Banking and regulated services</th><td>An assistant must never show one customer another’s data.</td><td>Shows an application pattern: a separate bucket per customer, masking and a trace of each check.</td><td><a href="/demos.html#secure-agent-guardrails">Watch</a></td></tr>
+          </tbody></table></div>
+      </div>
+    </section>
+    <section class="section" id="patterns">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">By pattern</p>
+          <h2>Building something else?</h2>
+          <p>Most AI products are a mix of these.</p>
+        </div>
+        <ul class="grid grid-3 plain">
+          <li class="card reveal"><span class="card-index">Agents</span><h3>Long-term memory</h3><p>Keep what each user told your assistant, and recall it by meaning in the next session.</p><a class="arrow-link card-meta" href="/agents.html">AI agents</a></li>
+          <li class="card reveal"><span class="card-index">Search</span><h3>Search with real filters</h3><p>Rank by meaning, then filter by price, stock, region or date in the same SQL query.</p><a class="arrow-link card-meta" href="/demos.html#hybrid-sql-vector">Watch</a></li>
+          <li class="card reveal"><span class="card-index">RAG</span><h3>Answers with sources</h3><p>Load documents, and stream cited answers from one endpoint.</p><a class="arrow-link card-meta" href="/features.html#rag">RAG features</a></li>
+          <li class="card reveal"><span class="card-index">Cost</span><h3>Fewer model calls</h3><p>Cache embeddings by default, and store past answers to reuse when a question is asked again in other words.</p><a class="arrow-link card-meta" href="/features.html#rag">Caching</a></li>
+          <li class="card reveal"><span class="card-index">Global</span><h3>One service, several regions</h3><p>Give each region local reads, and keep each dataset’s writes in the region that owns it.</p><a class="arrow-link card-meta" href="/enterprise.html#regions">Multi-region</a></li>
+          <li class="card reveal"><span class="card-index">Replace</span><h3>One system instead of four</h3><p>Bring the vector store, search cluster, embedding service and RAG layer into one database.</p><a class="arrow-link card-meta" href="/#compare">Compare</a></li>
+        </ul>
+      </div>
+    </section>
+    <section class="section" id="fit">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Not the right fit</p>
+          <h2>When to choose something else</h2>
+          <p>Use another database for these, or run NebulaDB beside it.</p>
+        </div>
+        <ul class="limits">
+          <li><strong>Payments and ledgers</strong>There are no transactions across documents.</li>
+          <li><strong>Heavy reporting SQL</strong>Subqueries, outer joins and CTEs are not supported.</li>
+          <li><strong>More vectors than memory</strong>The working index must fit in RAM.</li>
+          <li><strong>Row-level permissions</strong>Access is granted per key, not per record.</li>
+        </ul>
+      </div>
+    </section>
+    <section class="night" aria-labelledby="cta-title">
+      <div class="wrap">
+        <div><h2 id="cta-title">Try it on your own data</h2><p>Free for open source projects. Pilots and contracts for businesses.</p></div>
+        <div class="cta-row"><a class="btn btn-primary" href="https://www.workstation.co.uk/en/contact-us">Talk to us</a><a class="btn btn-secondary" href="/pricing.html">See pricing</a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <a class="brand" href="/" aria-label="NebulaDB home">
+            <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+              <rect class="cell-off" x="0" y="10" width="6" height="6" rx="1"/><rect class="cell-off" x="8" y="10" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="10" width="6" height="6" rx="1"/>
+              <rect class="cell-off" x="0" y="18" width="6" height="6" rx="1"/><rect class="cell-on" x="8" y="18" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="18" width="6" height="6" rx="1"/>
+              <rect class="cell-off" x="0" y="26" width="6" height="6" rx="1"/><rect class="cell-off" x="8" y="26" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="26" width="6" height="6" rx="1"/>
+              <circle class="cell-on" cx="29" cy="3" r="3"/>
+            </svg>
+            NebulaDB
+          </a>
+          <p style="margin-top:12px;max-width:40ch">The enterprise AI database, written in Rust. SQL, documents, vectors, RAG and agents in one binary.</p>
+        </div>
+        <div>
+          <h4>Product</h4>
+          <ul>
+            <li><a href="/features.html">Features</a></li>
+            <li><a href="/agents.html">AI agents</a></li>
+            <li><a href="/enterprise.html">Enterprise</a></li>
+            <li><a href="/use-cases.html">Use cases</a></li>
+            <li><a href="/demos.html">Demos</a></li>
+            <li><a href="/pricing.html">Pricing</a></li>
+            <li><a href="/architecture.html">Architecture</a></li>
+            <li><a href="https://showcase.nebuladb.net">Live showcase</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Developers</h4>
+          <ul>
+            <li><a href="https://github.com/bwalia/nebuladb">GitHub</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/docs/openapi.yaml">OpenAPI spec</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/tree/main/docs/design">Design docs</a></li>
+            <li><a href="https://hub.docker.com/r/bwalia/nebula-server">Docker images</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/LICENSE">Licence (BSL 1.1)</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Read</h4>
+          <ul>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/PROBLEMS_SOLVED.md">Problems solved</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/USE_CASES.md">Use cases</a></li>
+            <li><a href="/blog/">Engineering blog</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/docs/technotes/active-active-xdcr.md">Multi-region XDCR</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-base">
+        <span>© <span id="year">2026</span> NebulaDB · nebuladb.net</span>
+        <span>Built in Rust · hosted on GitHub Pages</span>
+        <span>Sponsored by <a href="https://www.workstation.co.uk/en" target="_blank" rel="noopener">Workstation</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>
