@@ -32,7 +32,7 @@ version = "0.1.55"
 edition = "2021"
 rust-version = "1.75"
 license = "BUSL-1.1"
-authors = ["Balinder Singh Walia <balinder.walia@gmail.com>"]
+authors = ["Balinder Singh Walia"]
 repository = "https://github.com/example/nebuladb"
 
 [workspace.dependencies]

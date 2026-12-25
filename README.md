@@ -416,7 +416,7 @@ NebulaDB is source-available under the [Business Source License 1.1](LICENSE)
   years after that version was first published, whichever comes first.
 
 NebulaDB is written and owned by Balinder Singh Walia. For a commercial license,
-email [balinder.walia@gmail.com](mailto:balinder.walia@gmail.com).
+use the [contact form](https://nebuladb.net/contact.html?topic=licence).
 
 This is a summary; the `LICENSE` file is what applies. Versions published
 earlier with Apache-2.0 metadata keep that license.
