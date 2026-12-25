@@ -9,6 +9,11 @@ step, no dependencies beyond Google Fonts.
 | `index.html` | Positioning, the problems with traditional stacks, why Rust, in-browser demos, capabilities, quick start, limits |
 | `features.html` | Every capability with the crate, endpoint or setting that implements it |
 | `architecture.html` | Middleware chain, write/read/RAG paths, WAL recovery, XDCR, swap rebalance, operator |
+| `agents.html` | NebulaDB for AI agents: memory, the 24 MCP tools, connecting an agent |
+| `enterprise.html` | Multi-region XDCR, enterprise features, contract steps, limits |
+| `use-cases.html` | Business use cases by team, each linked to a demo |
+| `demos.html` | Twelve narrated recordings, copied from `apps/showcase/public/videos` into `assets/videos` because the showcase needs a sign-in |
+| `pricing.html` | Plans (free Community plan under the BSL, contracts for enterprise), SLA scope by number of regions, FAQ |
 | `blog/` | Engineering blog: index plus one page per post (`blog/memory-footprint.html`), generated archive pages under `blog/archive/` and `blog/posts.json` |
 | `404.html` | Not-found page (GitHub Pages serves it automatically) |
 

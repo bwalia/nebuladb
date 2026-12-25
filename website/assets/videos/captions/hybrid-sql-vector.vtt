@@ -1,0 +1,85 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:02.645
+Real questions come with conditions.
+
+00:00:02.645 --> 00:00:06.857
+Find documents about DNS failover, but only for the EU region.
+
+00:00:06.857 --> 00:00:13.174
+Many stacks answer that with a vector database and a separate SQL database, glued together in
+
+00:00:13.174 --> 00:00:13.513
+code.
+
+00:00:13.513 --> 00:00:15.551
+NebulaDB does it in one query.
+
+00:00:16.076 --> 00:00:17.771
+This query does both jobs.
+
+00:00:17.771 --> 00:00:23.832
+Semantic match ranks the docs bucket by meaning, for DNS failover, and the WHERE clause keeps
+
+00:00:23.832 --> 00:00:25.722
+only rows where region is EU.
+
+00:00:26.201 --> 00:00:26.676
+Run it.
+
+00:00:26.676 --> 00:00:32.446
+Alongside, the tab runs a plain semantic search with no filter, so we can compare the
+
+00:00:32.446 --> 00:00:32.717
+two.
+
+00:00:33.192 --> 00:00:35.081
+On the left, the hybrid query.
+
+00:00:35.081 --> 00:00:40.309
+Open a row and there's region EU, and the WHERE clause guarantees every row has it:
+
+00:00:40.309 --> 00:00:44.654
+the DNS failover note first, then a chunk of the EU failover runbook.
+
+00:00:45.132 --> 00:00:49.488
+On the right, plain semantic search has no filter and no bucket.
+
+00:00:49.488 --> 00:00:54.865
+Its ten hits come from across the whole database: a test note from a US region,
+
+00:00:54.865 --> 00:00:56.090
+a patent abstract.
+
+00:00:56.090 --> 00:00:58.812
+Relevant to DNS, but not what was asked.
+
+00:00:59.400 --> 00:01:01.460
+Hybrid queries can aggregate too.
+
+00:01:01.460 --> 00:01:06.267
+Take the documents that match incident, group them by region, and count them.
+
+00:01:10.617 --> 00:01:15.277
+Each row is a region with its count, worked out by the database, not by code
+
+00:01:15.277 --> 00:01:16.013
+in your app.
+
+00:01:16.525 --> 00:01:22.732
+Or narrow retrieval to one team's documents: zero-trust material, owned by the platform team.
+
+00:01:22.732 --> 00:01:24.934
+Same pattern, a different column.
+
+00:01:25.430 --> 00:01:29.317
+Open the top row: the zero-trust overview, owned by platform.
+
+00:01:29.317 --> 00:01:32.822
+Rows from any other team never make it into the result.
+
+00:01:33.400 --> 00:01:36.354
+Meaning and business rules in one SQL query.
+
+00:01:36.354 --> 00:01:41.657
+Fewer moving parts, one place to secure, and results that respect your filters.

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en-GB" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NebulaDB demos — AI agents, business apps and multi-region</title>
+  <meta name="description" content="Twelve narrated demos of NebulaDB: MCP agents, support, incidents, contracts, fraud, RAG, hybrid SQL, multi-region XDCR and rebalancing." />
+  <link rel="canonical" href="https://nebuladb.net/demos.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://nebuladb.net/demos.html" />
+  <meta property="og:title" content="NebulaDB demos — AI agents, business apps and multi-region" />
+  <meta property="og:description" content="Twelve narrated demos of NebulaDB: MCP agents, support, incidents, contracts, fraud, RAG, hybrid SQL, multi-region XDCR and rebalancing." />
+  <meta property="og:image" content="https://nebuladb.net/assets/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("nebula-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/site.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="NebulaDB home">
+        <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+          <rect class="cell-off" x="0" y="10" width="6" height="6" rx="1"/><rect class="cell-off" x="8" y="10" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="10" width="6" height="6" rx="1"/>
+          <rect class="cell-off" x="0" y="18" width="6" height="6" rx="1"/><rect class="cell-on" x="8" y="18" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="18" width="6" height="6" rx="1"/>
+          <rect class="cell-off" x="0" y="26" width="6" height="6" rx="1"/><rect class="cell-off" x="8" y="26" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="26" width="6" height="6" rx="1"/>
+          <circle class="cell-on" cx="29" cy="3" r="3"/>
+        </svg>
+        NebulaDB
+      </a>
+      <nav class="nav" id="site-nav" aria-label="Primary">
+        <a href="/features.html">Features</a>
+        <a href="/agents.html">AI agents</a>
+        <a href="/enterprise.html">Enterprise</a>
+        <a href="/use-cases.html">Use cases</a>
+        <a href="/demos.html" aria-current="page">Demos</a>
+        <a href="/pricing.html">Pricing</a>
+        <a href="/blog/">Blog</a>
+        <a href="https://github.com/bwalia/nebuladb">GitHub</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch colour theme">
+          <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+        <a class="btn btn-primary btn-sm" href="https://showcase.nebuladb.net">Live showcase</a>
+        <button class="icon-btn menu-btn" type="button" data-menu aria-controls="site-nav" aria-expanded="false" aria-label="Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+    <main id="main">
+    <section class="hero">
+      <div class="wrap">
+          <p class="eyebrow">Demos</p>
+          <h1>Watch NebulaDB <span class="accent">do the work</span></h1>
+          <p class="lead">Twelve short recordings from the showcase, each about two minutes, with narration and captions. The business data in them is fictional.</p>
+          <div class="cta-row"><a class="btn btn-primary" href="#agents">Start watching</a><a class="btn btn-secondary" href="/#demos">Try the algorithms in your browser</a></div>
+      </div>
+    </section>
+    <section class="section" id="agents">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">AI agents</p>
+          <h2>Agents that search, remember and act</h2>
+          <p>Agents call NebulaDB through MCP, and every call is visible.</p>
+        </div>
+        <ul class="grid grid-2 plain">
+          <li class="video" id="ai-agents-mcp-tools">
+            <video controls preload="none" playsinline width="960" height="600" poster="/assets/videos/posters/ai-agents-mcp-tools.jpg" aria-label="Agents calling MCP tools">
+              <source src="/assets/videos/ai-agents-mcp-tools.mp4" type="video/mp4" />
+              <track kind="captions" src="/assets/videos/captions/ai-agents-mcp-tools.vtt" srclang="en" label="English" />
+            </video>
+            <div class="video-text"><h3>Agents calling MCP tools <span class="card-index">2:11</span></h3><p>Database, SRE and security agents call real MCP tools on a live cluster. The step order is scripted; every tool call and response is real.</p></div>
+          </li>
+          <li class="video" id="mcp-server-playground">
+            <video controls preload="none" playsinline width="960" height="600" poster="/assets/videos/posters/mcp-server-playground.jpg" aria-label="A live MCP session">
+              <source src="/assets/videos/mcp-server-playground.mp4" type="video/mp4" />
+              <track kind="captions" src="/assets/videos/captions/mcp-server-playground.vtt" srclang="en" label="English" />
+            </video>
+            <div class="video-text"><h3>A live MCP session <span class="card-index">1:44</span></h3><p>Browse the tool catalogue the server advertises, fill in a call from its schema and read the raw response.</p></div>
+          </li>
+          <li class="video" id="secure-agent-guardrails">
+            <video controls preload="none" playsinline width="960" height="600" poster="/assets/videos/posters/secure-agent-guardrails.jpg" aria-label="A banking agent with guardrails">
+              <source src="/assets/videos/secure-agent-guardrails.mp4" type="video/mp4" />
+              <track kind="captions" src="/assets/videos/captions/secure-agent-guardrails.vtt" srclang="en" label="English" />
+            </video>
+            <div class="video-text"><h3>A banking agent with guardrails <span class="card-index">1:34</span></h3><p>Session-bound retrieval, injection checks and masking, with a trace of every server-side decision.</p></div>
+          </li>
+          <li class="video" id="jira-triage-agent">
+            <video controls preload="none" playsinline width="960" height="600" poster="/assets/videos/posters/jira-triage-agent.jpg" aria-label="Jira triage agent">
+              <source src="/assets/videos/jira-triage-agent.mp4" type="video/mp4" />
+              <track kind="captions" src="/assets/videos/captions/jira-triage-agent.vtt" srclang="en" label="English" />
+            </video>
+            <div class="video-text"><h3>Jira triage agent <span class="card-index">1:48</span></h3><p>Compares this week’s backlog with the last run in SQL and drafts one email for the delivery manager.</p></div>
+          </li>
+        </ul>
+      </div>
+    </section>
+    <section class="section" id="business">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Business</p>
+          <h2>Everyday work, done faster</h2>
+          <p>Complete applications, not isolated features.</p>
+        </div>
+        <ul class="grid grid-2 plain">
+          <li class="video" id="support-desk">
+            <video controls preload="none" playsinline width="960" height="600" poster="/assets/videos/posters/support-desk.jpg" aria-label="Support Desk">
+              <source src="/assets/videos/support-desk.mp4" type="video/mp4" />
+              <track kind="captions" src="/assets/videos/captions/support-desk.vtt" srclang="en" label="English" />
+            </video>
+            <div class="video-text"><h3>Support Desk <span class="card-index">2:00</span></h3><p>Similar resolved tickets vote on category, priority and team, then a cited reply is drafted.</p></div>
+          </li>
+          <li class="video" id="incident-copilot">
+            <video controls preload="none" playsinline width="960" height="600" poster="/assets/videos/posters/incident-copilot.jpg" aria-label="Incident Copilot">
+              <source src="/assets/videos/incident-copilot.mp4" type="video/mp4" />
+              <track kind="captions" src="/assets/videos/captions/incident-copilot.vtt" srclang="en" label="English" />
+            </video>
+            <div class="video-text"><h3>Incident Copilot <span class="card-index">2:09</span></h3><p>An alert is matched to past postmortems and runbooks, with a likely root cause and cited next steps.</p></div>
+          </li>
+          <li class="video" id="contract-review">
+            <video controls preload="none" playsinline width="960" height="600" poster="/assets/videos/posters/contract-review.jpg" aria-label="Contract Review">
+              <source src="/assets/videos/contract-review.mp4" type="video/mp4" />
+              <track kind="captions" src="/assets/videos/captions/contract-review.vtt" srclang="en" label="English" />
+            </video>
+            <div class="video-text"><h3>Contract Review <span class="card-index">2:09</span></h3><p>Each clause is checked against a legal playbook. Red flags and missing protections come back in one summary.</p></div>
+          </li>
+          <li class="video" id="fraud-neighbours">
+            <video controls preload="none" playsinline width="960" height="600" poster="/assets/videos/posters/fraud-neighbours.jpg" aria-label="Fraud neighbours">
+              <source src="/assets/videos/fraud-neighbours.mp4" type="video/mp4" />
+              <track kind="captions" src="/assets/videos/captions/fraud-neighbours.vtt" srclang="en" label="English" />
+            </video>
+            <div class="video-text"><h3>Fraud neighbours <span class="card-index">1:44</span></h3><p>A suspicious payment is scored by the most similar labelled transactions. No language model involved.</p></div>
+          </li>
+        </ul>
+      </div>
+    </section>
+    <section class="section" id="platform">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Platform</p>
+          <h2>Search, SQL and running in production</h2>
+          <p>What sits underneath, and how it stays up.</p>
+        </div>
+        <ul class="grid grid-2 plain">
+          <li class="video" id="rag-chat">
+            <video controls preload="none" playsinline width="960" height="600" poster="/assets/videos/posters/rag-chat.jpg" aria-label="RAG chat over company policy">
+              <source src="/assets/videos/rag-chat.mp4" type="video/mp4" />
+              <track kind="captions" src="/assets/videos/captions/rag-chat.vtt" srclang="en" label="English" />
+            </video>
+            <div class="video-text"><h3>RAG chat over company policy <span class="card-index">1:38</span></h3><p>Cited answers streamed from your own documents, with the retrieved passages on screen.</p></div>
+          </li>
+          <li class="video" id="hybrid-sql-vector">
+            <video controls preload="none" playsinline width="960" height="600" poster="/assets/videos/posters/hybrid-sql-vector.jpg" aria-label="Vectors and SQL in one query">
+              <source src="/assets/videos/hybrid-sql-vector.mp4" type="video/mp4" />
+              <track kind="captions" src="/assets/videos/captions/hybrid-sql-vector.vtt" srclang="en" label="English" />
+            </video>
+            <div class="video-text"><h3>Vectors and SQL in one query <span class="card-index">1:44</span></h3><p>Meaning-based ranking and a hard region filter in a single statement, beside plain semantic search.</p></div>
+          </li>
+          <li class="video" id="cluster-regions-failover">
+            <video controls preload="none" playsinline width="960" height="600" poster="/assets/videos/posters/cluster-regions-failover.jpg" aria-label="Cluster, regions and failover">
+              <source src="/assets/videos/cluster-regions-failover.mp4" type="video/mp4" />
+              <track kind="captions" src="/assets/videos/captions/cluster-regions-failover.vtt" srclang="en" label="English" />
+            </video>
+            <div class="video-text"><h3>Cluster, regions and failover <span class="card-index">2:00</span></h3><p>A leader, a follower and a second region, read live from the admin API, with replication lag.</p></div>
+          </li>
+          <li class="video" id="zero-downtime-rebalance">
+            <video controls preload="none" playsinline width="960" height="600" poster="/assets/videos/posters/zero-downtime-rebalance.jpg" aria-label="Move data without downtime">
+              <source src="/assets/videos/zero-downtime-rebalance.mp4" type="video/mp4" />
+              <track kind="captions" src="/assets/videos/captions/zero-downtime-rebalance.vtt" srclang="en" label="English" />
+            </video>
+            <div class="video-text"><h3>Move data without downtime <span class="card-index">1:50</span></h3><p>Check replication, then export and import a bucket while the service keeps answering.</p></div>
+          </li>
+        </ul>
+      </div>
+    </section>
+    <section class="night" aria-labelledby="cta-title">
+      <div class="wrap">
+        <div><h2 id="cta-title">Use it yourself</h2><p>The live showcase needs a sign-in. Or run the whole stack on your machine with one command.</p></div>
+        <div class="cta-row"><a class="btn btn-primary" href="/#quickstart">Run it locally</a><a class="btn btn-secondary" href="https://showcase.nebuladb.net">Open the showcase</a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <a class="brand" href="/" aria-label="NebulaDB home">
+            <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+              <rect class="cell-off" x="0" y="10" width="6" height="6" rx="1"/><rect class="cell-off" x="8" y="10" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="10" width="6" height="6" rx="1"/>
+              <rect class="cell-off" x="0" y="18" width="6" height="6" rx="1"/><rect class="cell-on" x="8" y="18" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="18" width="6" height="6" rx="1"/>
+              <rect class="cell-off" x="0" y="26" width="6" height="6" rx="1"/><rect class="cell-off" x="8" y="26" width="6" height="6" rx="1"/><rect class="cell-off" x="16" y="26" width="6" height="6" rx="1"/>
+              <circle class="cell-on" cx="29" cy="3" r="3"/>
+            </svg>
+            NebulaDB
+          </a>
+          <p style="margin-top:12px;max-width:40ch">The enterprise AI database, written in Rust. SQL, documents, vectors, RAG and agents in one binary.</p>
+        </div>
+        <div>
+          <h4>Product</h4>
+          <ul>
+            <li><a href="/features.html">Features</a></li>
+            <li><a href="/agents.html">AI agents</a></li>
+            <li><a href="/enterprise.html">Enterprise</a></li>
+            <li><a href="/use-cases.html">Use cases</a></li>
+            <li><a href="/demos.html">Demos</a></li>
+            <li><a href="/pricing.html">Pricing</a></li>
+            <li><a href="/architecture.html">Architecture</a></li>
+            <li><a href="https://showcase.nebuladb.net">Live showcase</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Developers</h4>
+          <ul>
+            <li><a href="https://github.com/bwalia/nebuladb">GitHub</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/docs/openapi.yaml">OpenAPI spec</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/tree/main/docs/design">Design docs</a></li>
+            <li><a href="https://hub.docker.com/r/bwalia/nebula-server">Docker images</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/LICENSE">Licence (BSL 1.1)</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Read</h4>
+          <ul>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/PROBLEMS_SOLVED.md">Problems solved</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/USE_CASES.md">Use cases</a></li>
+            <li><a href="/blog/">Engineering blog</a></li>
+            <li><a href="https://github.com/bwalia/nebuladb/blob/main/docs/technotes/active-active-xdcr.md">Multi-region XDCR</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-base">
+        <span>© <span id="year">2026</span> NebulaDB · nebuladb.net</span>
+        <span>Built in Rust · hosted on GitHub Pages</span>
+        <span>Sponsored by <a href="https://www.workstation.co.uk/en" target="_blank" rel="noopener">Workstation</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>
