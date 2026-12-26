@@ -910,6 +910,28 @@ pub async fn serve_with_region(
     addr: std::net::SocketAddr,
     source_region: Option<String>,
 ) -> Result<(), tonic::transport::Error> {
+    router(state, source_region).serve(addr).await
+}
+
+/// Like [`serve_with_region`] but on a listener the caller has already
+/// bound. Bind to port 0 and pass the listener here to serve on a free
+/// port: picking a port, dropping it and binding again lets another
+/// process take it in between. Connections queue from the moment of the
+/// bind, so clients can connect before this is first polled.
+pub async fn serve_on(
+    state: GrpcState,
+    listener: tokio::net::TcpListener,
+    source_region: Option<String>,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    // Same socket options as `Server::serve`: nodelay on, no keepalive.
+    let incoming = tonic::transport::server::TcpIncoming::from_listener(listener, true, None)?;
+    router(state, source_region)
+        .serve_with_incoming(incoming)
+        .await?;
+    Ok(())
+}
+
+fn router(state: GrpcState, source_region: Option<String>) -> tonic::transport::server::Router {
     // Attach the region to GrpcState so DocumentService's home-region
     // guard has something to compare against.
     let state = state.with_region(source_region.clone());
@@ -936,8 +958,6 @@ pub async fn serve_with_region(
                 CrossRegionReplicationSvc::new(wal, xr_index, source_region),
             ),
         )
-        .serve(addr)
-        .await
 }
 
 #[cfg(test)]

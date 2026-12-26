@@ -95,7 +95,20 @@ pub async fn serve_with_shared_role_and_region(
     role: Arc<nebula_core::AtomicNodeRole>,
     region: Option<String>,
 ) -> std::io::Result<()> {
-    let listener = TcpListener::bind(addr).await?;
+    serve_on(engine, TcpListener::bind(addr).await?, role, region).await
+}
+
+/// Like [`serve_with_shared_role_and_region`] but on a listener the
+/// caller has already bound. Bind to port 0 and pass the listener here to
+/// serve on a free port: picking a port, dropping it and binding again
+/// lets another process take it in between.
+pub async fn serve_on(
+    engine: Arc<SqlEngine>,
+    listener: TcpListener,
+    role: Arc<nebula_core::AtomicNodeRole>,
+    region: Option<String>,
+) -> std::io::Result<()> {
+    let addr = listener.local_addr()?;
     tracing::info!(
         "nebula-pgwire listening on {addr} (role={:?}, region={region:?})",
         role.load(),

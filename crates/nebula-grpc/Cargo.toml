@@ -17,7 +17,7 @@ bincode.workspace = true
 tonic.workspace = true
 prost.workspace = true
 prost-types.workspace = true
-tokio = { workspace = true, features = ["rt-multi-thread", "macros", "sync"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "sync", "net"] }
 tokio-stream.workspace = true
 async-trait.workspace = true
 futures.workspace = true
