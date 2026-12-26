@@ -60,13 +60,13 @@ jobs:
       - name: Resolve proxy CA
         # The system CA bundle lives at different paths across distros
         # (Debian/Ubuntu vs RHEL) and may not exist at all on a clean
-        # host. Pick the first that exists; fall back to /dev/null so the
+        # host. Pick the first that exists; fall back to an empty file so the
         # compose `proxy_ca` secret is a harmless no-op (size 0 -> the
         # showcase Dockerfile skips it). Hardcoding a single path made
         # the secret mount fail with "failed to stat ...".
         run: |
           set -euo pipefail
-          ca=/dev/null
+          ca=./deploy/no-proxy-ca.crt
           for cand in \
             /etc/ssl/certs/ca-certificates.crt \
             /etc/pki/tls/certs/ca-bundle.crt \
