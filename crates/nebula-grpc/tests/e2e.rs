@@ -17,7 +17,7 @@ use nebula_grpc::pb::{
     UpsertDocumentRequest,
 };
 use nebula_core::NodeRole;
-use nebula_grpc::{serve, GrpcState, READ_ONLY_FOLLOWER};
+use nebula_grpc::{serve_on, GrpcState, READ_ONLY_FOLLOWER};
 use nebula_grpc::pb::DeleteDocumentRequest;
 use nebula_index::TextIndex;
 use nebula_llm::{LlmClient, MockLlm};
@@ -33,21 +33,13 @@ async fn spawn_server() -> (SocketAddr, tokio::task::JoinHandle<()>) {
     let chunker: Arc<dyn Chunker> = Arc::new(FixedSizeChunker::new(20, 0).unwrap());
     let llm: Arc<dyn LlmClient> = Arc::new(MockLlm::default());
 
-    // Bind a TcpListener to get a free port, then hand the address to
-    // the Tonic server. Tonic doesn't expose "bind 0 and report" so
-    // we use the OS to pick and drop the listener before Tonic binds.
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    drop(listener);
 
     let state = GrpcState::new(index, llm, chunker);
     let handle = tokio::spawn(async move {
-        serve(state, addr).await.unwrap();
+        serve_on(state, listener, None).await.unwrap();
     });
-
-    // Give the server a moment to bind. Polling the port is tidier
-    // than `sleep`, but for a local test a short sleep is fine.
-    tokio::time::sleep(Duration::from_millis(100)).await;
     (addr, handle)
 }
 
@@ -186,12 +178,11 @@ async fn spawn_follower() -> (SocketAddr, tokio::task::JoinHandle<()>) {
     let chunker: Arc<dyn Chunker> = Arc::new(FixedSizeChunker::new(20, 0).unwrap());
     let llm: Arc<dyn LlmClient> = Arc::new(MockLlm::default());
 
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    drop(listener);
 
     let state = GrpcState::with_role(index, llm, chunker, NodeRole::Follower);
-    let handle = tokio::spawn(async move { serve(state, addr).await.unwrap() });
+    let handle = tokio::spawn(async move { serve_on(state, listener, None).await.unwrap() });
     tokio::time::sleep(Duration::from_millis(100)).await;
     (addr, handle)
 }
@@ -257,13 +248,12 @@ async fn grpc_rejects_wrong_home_region_upsert() {
         .unwrap();
     let chunker: Arc<dyn Chunker> = Arc::new(FixedSizeChunker::new(20, 0).unwrap());
     let llm: Arc<dyn LlmClient> = Arc::new(MockLlm::default());
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    drop(listener);
     let state = GrpcState::new(index, llm, chunker);
     let handle = tokio::spawn(async move {
         // Serve with region=us-west-2 — different from the bucket's home.
-        nebula_grpc::serve_with_region(state, addr, Some("us-west-2".into())).await.unwrap()
+        nebula_grpc::serve_on(state, listener, Some("us-west-2".into())).await.unwrap()
     });
     tokio::time::sleep(Duration::from_millis(100)).await;
     let ch = channel(addr).await;

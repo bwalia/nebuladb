@@ -7,13 +7,21 @@
 
 use std::sync::Arc;
 
-use nebula_core::NodeRole;
+use nebula_core::{AtomicNodeRole, NodeRole};
 use nebula_embed::{Embedder, MockEmbedder};
 use nebula_index::TextIndex;
 use nebula_sql::SqlEngine;
 use nebula_vector::{HnswConfig, Metric};
-use tokio::time::{sleep, Duration};
 use tokio_postgres::NoTls;
+
+async fn serve_on(
+    engine: Arc<SqlEngine>,
+    listener: tokio::net::TcpListener,
+    role: NodeRole,
+    region: Option<String>,
+) -> std::io::Result<()> {
+    nebula_pgwire::serve_on(engine, listener, Arc::new(AtomicNodeRole::new(role)), region).await
+}
 
 async fn boot_server() -> (std::net::SocketAddr, tokio::task::JoinHandle<()>) {
     let emb: Arc<dyn Embedder> = Arc::new(MockEmbedder::new(32));
@@ -32,18 +40,14 @@ async fn boot_server() -> (std::net::SocketAddr, tokio::task::JoinHandle<()>) {
 
     let engine = Arc::new(SqlEngine::new(index));
 
-    // Pick an ephemeral port by binding a temporary listener.
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    drop(listener);
 
     let handle = tokio::spawn(async move {
-        if let Err(e) = nebula_pgwire::serve(engine, addr).await {
+        if let Err(e) = serve_on(engine, listener, NodeRole::default(), None).await {
             eprintln!("pgwire server exited: {e}");
         }
     });
-    // Let the listener bind before the client connects.
-    sleep(Duration::from_millis(100)).await;
     (addr, handle)
 }
 
@@ -160,16 +164,14 @@ async fn boot_follower() -> (std::net::SocketAddr, tokio::task::JoinHandle<()>) 
     let index = Arc::new(TextIndex::new(emb, Metric::Cosine, HnswConfig::default()).unwrap());
     let engine = Arc::new(SqlEngine::new(index));
 
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    drop(listener);
 
     let handle = tokio::spawn(async move {
-        if let Err(e) = nebula_pgwire::serve_with_role(engine, addr, NodeRole::Follower).await {
+        if let Err(e) = serve_on(engine, listener, NodeRole::Follower, None).await {
             eprintln!("pgwire follower exited: {e}");
         }
     });
-    sleep(Duration::from_millis(100)).await;
     (addr, handle)
 }
 
@@ -203,20 +205,13 @@ async fn region_configured_pgwire_refuses_writes() {
     let index = Arc::new(TextIndex::new(emb, Metric::Cosine, HnswConfig::default()).unwrap());
     let engine = Arc::new(SqlEngine::new(index));
 
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    drop(listener);
     let handle = tokio::spawn(async move {
-        nebula_pgwire::serve_with_role_and_region(
-            engine,
-            addr,
-            NodeRole::Leader,
-            Some("us-east-1".into()),
-        )
-        .await
-        .ok();
+        serve_on(engine, listener, NodeRole::Leader, Some("us-east-1".into()))
+            .await
+            .ok();
     });
-    sleep(Duration::from_millis(100)).await;
     let client = connect(addr).await;
 
     let err = client

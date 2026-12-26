@@ -22,7 +22,7 @@ use std::time::Duration;
 use nebula_chunk::{Chunker, FixedSizeChunker};
 use nebula_embed::{Embedder, MockEmbedder};
 use nebula_grpc::follower::CursorStore;
-use nebula_grpc::{follower, serve, GrpcState};
+use nebula_grpc::{follower, serve_on, GrpcState};
 use nebula_index::TextIndex;
 use nebula_llm::{LlmClient, MockLlm};
 use nebula_vector::{HnswConfig, Metric};
@@ -42,15 +42,12 @@ async fn spawn_leader(index: Arc<TextIndex>) -> (SocketAddr, tokio::task::JoinHa
     let chunker: Arc<dyn Chunker> = Arc::new(FixedSizeChunker::new(100, 0).unwrap());
     let llm: Arc<dyn LlmClient> = Arc::new(MockLlm::default());
 
-    // Same "bind 0, drop, hand to Tonic" trick the other e2e test
-    // uses — Tonic's Server doesn't expose the listener.
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    drop(listener);
 
     let state = GrpcState::new(index, llm, chunker);
     let handle = tokio::spawn(async move {
-        serve(state, addr).await.unwrap();
+        serve_on(state, listener, None).await.unwrap();
     });
     sleep(Duration::from_millis(100)).await;
     (addr, handle)
@@ -417,13 +414,12 @@ async fn spawn_leader_with_region(
 ) -> (SocketAddr, tokio::task::JoinHandle<()>) {
     let chunker: Arc<dyn Chunker> = Arc::new(FixedSizeChunker::new(100, 0).unwrap());
     let llm: Arc<dyn LlmClient> = Arc::new(MockLlm::default());
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    drop(listener);
     let state = GrpcState::new(index, llm, chunker);
     let r = region.to_string();
     let handle = tokio::spawn(async move {
-        nebula_grpc::serve_with_region(state, addr, Some(r)).await.unwrap();
+        nebula_grpc::serve_on(state, listener, Some(r)).await.unwrap();
     });
     sleep(Duration::from_millis(100)).await;
     (addr, handle)

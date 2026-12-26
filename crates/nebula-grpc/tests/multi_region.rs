@@ -36,7 +36,7 @@ use std::time::{Duration, Instant};
 use nebula_chunk::{Chunker, FixedSizeChunker};
 use nebula_embed::{Embedder, MockEmbedder};
 use nebula_grpc::cross_region::{spawn_all, OwnedBuckets, RemotePeer, StatusSink};
-use nebula_grpc::{serve_with_region, GrpcState};
+use nebula_grpc::{serve_on, GrpcState};
 use nebula_index::TextIndex;
 use nebula_llm::{LlmClient, MockLlm};
 use nebula_vector::{HnswConfig, Metric};
@@ -70,13 +70,12 @@ fn embedder() -> Arc<dyn Embedder> {
 async fn spawn_region(index: Arc<TextIndex>, region: &str) -> (SocketAddr, tokio::task::JoinHandle<()>) {
     let chunker: Arc<dyn Chunker> = Arc::new(FixedSizeChunker::new(100, 0).unwrap());
     let llm: Arc<dyn LlmClient> = Arc::new(MockLlm::default());
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    drop(listener);
     let state = GrpcState::new(index, llm, chunker);
     let r = region.to_string();
     let handle = tokio::spawn(async move {
-        serve_with_region(state, addr, Some(r)).await.unwrap();
+        serve_on(state, listener, Some(r)).await.unwrap();
     });
     sleep(Duration::from_millis(100)).await;
     (addr, handle)
