@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Policy chat · NebulaDB</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%234c8dff'/%3E%3C/svg%3E" />
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f7f9, #000);
+  --surface: light-dark(#fff, #0c0c0f);
+  --line: light-dark(#d9dce3, #26272d);
+  --text: light-dark(#15171c, #ededee);
+  --muted: light-dark(#5a5f6b, #9a9ca3);
+  --accent: light-dark(#1f5fd6, #6ba1ff);
+  --soft: light-dark(#e8f0ff, #0e1a30);
+  --bad: light-dark(#b3261e, #ff8a80);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 4px; }
+h2 { font-size: 1rem; margin: 0 0 12px; }
+p { margin: 0; }
+.lead { color: var(--muted); margin-bottom: 24px; }
+form { display: flex; gap: 8px; }
+input[type="text"] { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#go { background: light-dark(#1f5fd6, #4c8dff); color: light-dark(#fff, #00122e); font-weight: 600; border: 0; border-radius: 10px; padding: 0 22px; }
+.options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 28px; }
+.options button { background: none; border: 1px solid var(--line); border-radius: 99px; padding: 5px 12px; font-size: .875rem; }
+.options button:hover { border-color: var(--accent); }
+.options button:disabled { opacity: .5; cursor: default; }
+.options label { margin-left: auto; font-size: .875rem; display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.turn { border-top: 1px solid var(--line); padding: 24px 0 32px; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin-bottom: 16px; }
+.head h2 { font-size: 1.2rem; margin: 0; overflow-wrap: anywhere; }
+.time { color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+.passage { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; scroll-margin: 16px; }
+.passage.on { border-color: var(--accent); background: var(--soft); }
+.meta { display: flex; justify-content: space-between; gap: 12px; font: .8rem var(--mono); color: var(--muted); margin-bottom: 6px; }
+.meta span { overflow-wrap: anywhere; }
+.hint { color: var(--muted); font-size: .875rem; margin-bottom: 10px; }
+.passage p { font-size: .875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cite { font: .8rem var(--mono); color: var(--accent); background: var(--soft); border: 0; border-radius: 5px; padding: 1px 5px; }
+.wait { color: var(--muted); }
+.err { color: var(--bad); }
+.explain { margin-top: 24px; }
+.explain table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.explain td { border-top: 1px solid var(--line); padding: 8px 12px 8px 0; vertical-align: top; overflow-wrap: anywhere; }
+.explain td:first-child { font-weight: 600; width: 24%; }
+.explain td:last-child { text-align: right; white-space: nowrap; padding-right: 0; font-variant-numeric: tabular-nums; }
+summary { cursor: pointer; margin-top: 14px; }
+pre { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; font: .8rem/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .cols { grid-template-columns: minmax(0, 1fr); }
+  .options label { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Policy chat</h1>
+  <p class="lead">Answers come from the documents in your <code>policies</code> folder, with the sources shown.</p>
+
+  <form id="form">
+    <input id="q" type="text" aria-label="Your question" placeholder="Ask about a company policy" maxlength="1000" autocomplete="off" required />
+    <button id="go">Ask</button>
+  </form>
+  <div class="options">
+    <button type="button" class="try">What should I do if my laptop is stolen?</button>
+    <button type="button" class="try">Can I work from Spain for three weeks?</button>
+    <button type="button" class="try">Who reviews a vendor's NDA?</button>
+    <label><input id="explain" type="checkbox" checked /> Explain</label>
+  </div>
+
+  <div id="turns" aria-live="polite"></div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+// Text always goes in as text, never as HTML: documents and model output
+// are not trusted.
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+const ms = (n) => (n < 0.1 ? "under 0.1 ms" : n < 1000 ? `${n < 10 ? n.toFixed(1) : Math.round(n)} ms` : `${(n / 1000).toFixed(1)} s`);
+
+async function post(path, body, signal) {
+  const resp = await fetch(`/api/v1/ai/${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!resp.ok) throw new Error(`The server answered ${resp.status}. See "docker compose logs nebuladb".`);
+  return resp;
+}
+
+// Server-sent events over POST (the browser's EventSource only does GET).
+async function* stream(body, signal) {
+  const resp = await post("rag", body, signal);
+  const reader = resp.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "", event = "message", data = [];
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    buffer += value;
+    let end;
+    while ((end = buffer.indexOf("\n")) >= 0) {
+      const line = buffer.slice(0, end).replace(/\r$/, "");
+      buffer = buffer.slice(end + 1);
+      if (line === "") {
+        if (data.length) yield { event, data: data.join("\n") };
+        event = "message";
+        data = [];
+      } else if (line.startsWith("event:")) event = line.slice(6).trim();
+      else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
+    }
+  }
+}
+
+// Draw the answer: **bold**, and [n] as a button that shows passage n.
+function drawAnswer(box, text, passages) {
+  box.replaceChildren();
+  for (const part of text.split(/(\*\*[^*\n]+\*\*|\[\d+\])/)) {
+    const cite = part.match(/^\[(\d+)\]$/);
+    if (cite && passages[cite[1]]) {
+      const button = el("button", "cite", part);
+      button.type = "button";
+      button.setAttribute("aria-label", `Show source ${cite[1]}`);
+      button.onclick = () => {
+        passages.forEach((p) => p.classList.toggle("on", p === passages[cite[1]]));
+        passages[cite[1]].scrollIntoView({ block: "nearest", behavior: "smooth" });
+      };
+      box.append(button);
+    } else if (/^\*\*.+\*\*$/.test(part)) box.append(el("strong", "", part.slice(2, -2)));
+    else box.append(part);
+  }
+}
+
+function drawExplain(box, explain) {
+  box.append(el("h2", "", "How this answer was made"));
+  const table = el("table");
+  for (const stage of explain.stages) {
+    const row = table.insertRow();
+    for (const text of [stage.label, stage.detail, ms(stage.took_us / 1000)]) row.insertCell().textContent = text;
+  }
+  box.append(table);
+  if (explain.prompt) {
+    const details = el("details");
+    details.append(el("summary", "", "The exact prompt the model was given"), el("pre", "", explain.prompt));
+    box.append(details);
+  }
+}
+
+let running = null;
+
+function setBusy(busy) {
+  $("go").textContent = busy ? "Stop" : "Ask";
+  document.querySelectorAll(".try").forEach((b) => (b.disabled = busy));
+}
+
+async function ask(question) {
+  const abort = (running = new AbortController());
+  setBusy(true);
+
+  const turn = el("section", "turn");
+  const head = el("div", "head"), time = el("span", "time");
+  head.append(el("h2", "", question), time);
+  const cols = el("div", "cols"), found = el("div"), wrote = el("div");
+  const cards = el("div");
+  found.append(el("h2", "", "What NebulaDB found"), el("p", "hint", "Closest first. A lower distance is a better match."), cards);
+  const answerBox = el("div", "answer wait", "Searching your documents…");
+  wrote.append(el("h2", "", "Answer"), answerBox);
+  cols.append(found, wrote);
+  const explainBox = el("div", "explain");
+  turn.append(head, cols, explainBox);
+  $("turns").prepend(turn);
+
+  const start = performance.now(), passages = [];
+  const addPassage = (hit) => {
+    const card = el("div", "passage"), meta = el("div", "meta");
+    meta.append(
+      el("span", "", `[${passages.length}] ${hit.metadata?.file ?? hit.id}`),
+      el("span", "", `distance ${hit.score.toFixed(4)}`)
+    );
+    card.append(meta, el("p", "", hit.text));
+    cards.append(card);
+    passages.push(card);
+  };
+  let answer = "", first = 0, finished = false;
+  try {
+    // Extra guidance for the model. Edit instructions.txt to change it.
+    const guide = await fetch("instructions.txt", { cache: "no-cache", signal: abort.signal });
+    if (!guide.ok) throw new Error("Could not load instructions.txt.");
+    const system = await guide.text();
+    const search = { query: question, bucket: "policy_docs", top_k: 3 };
+
+    // Search on its own first. It takes milliseconds, while the answer call
+    // sends nothing until the model has its first word ready.
+    const { hits } = await (await post("search", search, abort.signal)).json();
+    hits.forEach(addPassage);
+    answerBox.textContent = "Writing the answer…";
+
+    // The answer call sends the passages it used. Show those, in case the
+    // documents changed in between.
+    let replaced = false;
+    const body = { ...search, system, stream: true, explain: $("explain").checked };
+    for await (const { event, data } of stream(body, abort.signal)) {
+      if (event === "context") {
+        if (!replaced) {
+          replaced = true;
+          passages.length = 0;
+          cards.replaceChildren();
+        }
+        addPassage(JSON.parse(data));
+      } else if (event === "answer_delta") {
+        first ||= performance.now() - start;
+        answer += data;
+        answerBox.classList.remove("wait");
+        drawAnswer(answerBox, answer, passages);
+        time.textContent = `First words ${ms(first)}`;
+      } else if (event === "explain") drawExplain(explainBox, JSON.parse(data));
+      else if (event === "error") throw new Error(data);
+      else if (event === "done") { finished = true; break; }
+    }
+    if (!finished) throw new Error("The connection closed before the answer was finished.");
+    if (!answer) answerBox.textContent = "The model returned no answer. Try again.";
+    time.textContent = `First words ${ms(first)} · finished ${ms(performance.now() - start)}`;
+  } catch (e) {
+    if (!answer) answerBox.replaceChildren();
+    wrote.append(el("p", abort.signal.aborted ? "wait" : "err", abort.signal.aborted ? "Stopped." : e.message));
+  } finally {
+    abort.abort();
+    running = null;
+    setBusy(false);
+  }
+}
+
+$("form").onsubmit = (e) => {
+  e.preventDefault();
+  if (running) return running.abort();
+  const question = $("q").value.trim();
+  if (!question) return;
+  $("q").value = "";
+  ask(question);
+};
+// While an answer is being written the box is empty, so "required" must not block Stop.
+$("go").onclick = (e) => {
+  if (running) { e.preventDefault(); running.abort(); }
+};
+document.querySelectorAll(".try").forEach((b) => (b.onclick = () => ask(b.textContent)));
+</script>
+</body>
+</html>

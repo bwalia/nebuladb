@@ -128,6 +128,12 @@ curl -s -X POST http://localhost:8080/api/v1/ai/rag \
 Limits: `context` takes at most 50 docs and 64k chars in total; `history` at most 20 turns of 8k chars each,
 with roles `user` or `assistant` only; `system` at most 4k chars. Exceeding any of them returns `400`.
 
+## Real-world apps
+
+[`real-world-apps/`](real-world-apps/) holds small, complete apps that each run on their own with
+`docker compose up -d`. The first is [Policy RAG chat](real-world-apps/policy-rag-chat/): answers
+from your own documents, with the sources on screen.
+
 ## Knowledge Ops showcase app
 
 A React UI at `apps/showcase` that demos every capability end-to-end.
@@ -396,6 +402,8 @@ crates/
 
 apps/
   showcase/            React + Vite + Tailwind demo UI (nginx in prod)
+
+real-world-apps/       Small standalone apps, one Docker Compose file each
 
 scripts/               Bash test + ops scripts (start.sh, seed.sh, test_*.sh)
 deploy/                Prometheus + Grafana provisioning
