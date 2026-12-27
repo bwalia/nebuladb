@@ -82,7 +82,8 @@ server:
   # Cutover from mock-384: dump via POST /admin/embed/migrate BEFORE
   # applying this embed dim, then restart so drain can re-embed
   # (docs/runbooks/embed-migrate.md).
-  # LLM: public gateway (NEBULA_LLM_OLLAMA_TOKEN → x-api-key JWT).
+  # LLM: RustLLM through the public gateway, over its /v1 API
+  # (NEBULA_LLM_OLLAMA_TOKEN signs the x-api-key JWT).
   env:
     # Default only. The real embed key is NEBULA_OPENAI_API_KEY in the
     # nebuladb-secrets Secret (RustLLM's `nebuladb-prod` key, limited to
@@ -95,7 +96,8 @@ server:
     NEBULA_OPENAI_MODEL: "nomic-embed-text"
     NEBULA_OPENAI_AUTH: "bearer"
     NEBULA_EMBED_DIM: "768"
-    NEBULA_LLM_OLLAMA_URL: "https://ollama.workstation.co.uk"
+    NEBULA_LLM_RUSTLLM_URL: "https://ollama.workstation.co.uk"
+    NEBULA_LLM_RUSTLLM_AUTH: "x-api-key"
     NEBULA_LLM_MODEL: "llama3.2:3b-dash"
     NEBULA_LLM_READ_TIMEOUT_SECS: "90"
     # Design 0015: when both LAN Ollama instances are down, embed through

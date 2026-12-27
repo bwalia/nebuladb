@@ -120,10 +120,11 @@ server:
   # fall back to the binary's own defaults (see main README).
   env:
     # LLM for /ai/rag and /rag/answer. Leave URL blank → MockLlm echo.
-    # Chart default = LAN Ollama (int/test/acc). Prod overrides to the
-    # public gateway in values-prod.yaml — do NOT put the LAN IP in prod.
-    # Public gateway needs NEBULA_LLM_OLLAMA_TOKEN (HMAC secret → x-api-key JWT).
-    NEBULA_LLM_OLLAMA_URL: "http://192.168.1.177:11434"
+    # Chart default = RustLLM on the LAN (int/test/acc), its `/v1` API.
+    # Prod overrides to the public gateway in values-prod.yaml — do NOT put
+    # the LAN IP in prod. This listener needs no key; for one that does, set
+    # NEBULA_LLM_RUSTLLM_KEY in the Secret.
+    NEBULA_LLM_RUSTLLM_URL: "http://192.168.1.177:11434"
     # Prefer 3b-dash: already kept hot on the LAN host and avoids
     # thrashing when llama3.1:8b is also resident in VRAM (plain
     # llama3.2:3b then hangs / times out with "error sending request").

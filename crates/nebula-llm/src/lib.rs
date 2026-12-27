@@ -5,7 +5,8 @@
 //!
 //! - [`MockLlm`]: deterministic, offline (dev/tests only).
 //! - [`OllamaLlm`]: Ollama `/api/generate` NDJSON stream.
-//! - [`OpenAiChatLlm`]: OpenAI-compatible SSE chat completions.
+//! - [`OpenAiChatLlm`]: OpenAI-compatible SSE chat completions, including
+//!   our own model server, RustLLM.
 //! - [`AnthropicLlm`]: Anthropic Messages API SSE.
 //! - [`GeminiLlm`]: Gemini via OpenAI-compatible endpoint.
 //!
@@ -32,7 +33,7 @@ pub use capabilities::{
 pub use gemini::{GeminiConfig, GeminiLlm};
 pub use mock::MockLlm;
 pub use ollama::{OllamaConfig, OllamaLlm};
-pub use openai_chat::{OpenAiChatConfig, OpenAiChatLlm};
+pub use openai_chat::{OpenAiChatAuth, OpenAiChatConfig, OpenAiChatLlm};
 
 #[derive(Debug, thiserror::Error)]
 pub enum LlmError {

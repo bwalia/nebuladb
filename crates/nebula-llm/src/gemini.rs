@@ -50,6 +50,8 @@ impl GeminiLlm {
             model: config.model.clone(),
             timeout: config.timeout,
             read_timeout: config.read_timeout,
+            auth: crate::OpenAiChatAuth::Bearer,
+            provider: "gemini".into(),
         })?;
         Ok(Self {
             inner,

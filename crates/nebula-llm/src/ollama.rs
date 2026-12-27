@@ -129,14 +129,20 @@ impl OllamaLlm {
 
     /// Build the `x-api-key` value for one outbound request.
     fn auth_header_value(&self) -> Result<Option<String>> {
-        let Some(raw) = self.config.api_key.as_deref().map(str::trim).filter(|s| !s.is_empty()) else {
-            return Ok(None);
-        };
-        if looks_like_jwt(raw) {
-            return Ok(Some(raw.to_string()));
-        }
-        Ok(Some(mint_ollama_jwt(raw)?))
+        gateway_api_key(self.config.api_key.as_deref())
     }
+}
+
+/// The gateway `x-api-key` value for one request: a fresh JWT signed with
+/// `raw`, or `raw` itself when it already is a JWT. `None` when unset.
+pub(crate) fn gateway_api_key(raw: Option<&str>) -> Result<Option<String>> {
+    let Some(raw) = raw.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Ok(None);
+    };
+    if looks_like_jwt(raw) {
+        return Ok(Some(raw.to_string()));
+    }
+    Ok(Some(mint_ollama_jwt(raw)?))
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -346,16 +352,16 @@ mod tests {
 
     #[test]
     fn resolve_hmac_secret_decodes_rule_style_base64() {
-        // Base64 of `m7Q9vX2pL8zR4nT6cH1aK5sW0dF3uJ9B` (no padding).
-        let b64 = "bTdROXZYMnBMOHpSNG5UNmNIMWFLNXNXMGRGM3VKOUI";
+        // Base64 of `not-a-real-secret-example-only-0` (no padding).
+        let b64 = "bm90LWEtcmVhbC1zZWNyZXQtZXhhbXBsZS1vbmx5LTA";
         assert_eq!(
             resolve_hmac_secret(b64),
-            "m7Q9vX2pL8zR4nT6cH1aK5sW0dF3uJ9B"
+            "not-a-real-secret-example-only-0"
         );
         // Already-decoded vault form passes through.
         assert_eq!(
-            resolve_hmac_secret("m7Q9vX2pL8zR4nT6cH1aK5sW0dF3uJ9B"),
-            "m7Q9vX2pL8zR4nT6cH1aK5sW0dF3uJ9B"
+            resolve_hmac_secret("not-a-real-secret-example-only-0"),
+            "not-a-real-secret-example-only-0"
         );
     }
 
