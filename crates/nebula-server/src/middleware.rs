@@ -109,6 +109,18 @@ pub async fn require_auth(
         .into_response())
 }
 
+/// POST endpoints that only read, by `/api/v1`-stripped path. The API
+/// ingress and the showcase nginx fail these over to the follower while
+/// the leader restarts, so keep this in step with their read routes
+/// (deploy/helm/nebuladb/templates/api-ingress.yaml, showcase nginx.conf).
+fn is_read_post(path: &str) -> bool {
+    matches!(
+        path,
+        "/query" | "/query/explain" | "/ai/search" | "/vector/search" | "/rag/answer"
+    ) || (path.ends_with("/docs/search")
+        && (path.starts_with("/azure-search/indexes/") || path.starts_with("/indexes/")))
+}
+
 /// Follower-mode write guard.
 ///
 /// When the cluster role is `follower`, every mutating HTTP method
@@ -127,6 +139,8 @@ pub async fn require_auth(
 /// use POST because the SQL text travels in the body. Letting
 /// them through means the follower can serve SQL reads while the
 /// leader is down, which is the whole point of running one.
+/// Searches and `/rag/answer` are exempt for the same reason; see
+/// [`is_read_post`].
 pub async fn guard_writes_on_follower(
     axum::extract::State(state): axum::extract::State<crate::state::AppState>,
     req: Request<axum::body::Body>,
@@ -145,14 +159,14 @@ pub async fn guard_writes_on_follower(
     if !is_write {
         return next.run(req).await;
     }
-    // SELECT-only SQL endpoints — POST is just the body carrier.
+    // Reads sent as POST — the method is just the body carrier.
     // The middleware is route_layered on the nested `/api/v1` router,
     // so the path here is already nest-stripped (`/query`); accept the
     // full-prefix form too, since tests construct `Request::post` with
     // the full URI and hit the same middleware.
     let path = req.uri().path();
     let nest_stripped = path.strip_prefix("/api/v1").unwrap_or(path);
-    if nest_stripped == "/query" || nest_stripped == "/query/explain" {
+    if is_read_post(nest_stripped) {
         return next.run(req).await;
     }
     // Promotion must be reachable ON a follower — it's the very call
