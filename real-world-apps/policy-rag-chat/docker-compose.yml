@@ -48,7 +48,7 @@ services:
   # Stores the policies with their vectors, finds the closest passages and
   # streams the answer.
   nebuladb:
-    image: ${NEBULA_IMAGE:-bwalia/nebula-server:v0.1.163}
+    image: ${NEBULA_IMAGE:-bwalia/nebula-server:v0.1.164}
     # Published for amd64. Docker Desktop emulates it on Apple silicon.
     platform: linux/amd64
     restart: unless-stopped
