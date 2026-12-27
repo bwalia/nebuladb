@@ -11,6 +11,9 @@
 //! data: [DONE]
 //! ```
 //!
+//! RustLLM (our own model server) is used through this client too: see
+//! [`OpenAiChatConfig::rustllm`].
+//!
 //! We parse SSE frames out of the byte stream, extract
 //! `choices[0].delta.content`, and forward as deltas.
 
@@ -27,6 +30,17 @@ use crate::{
     TokenUsage, ToolSpec,
 };
 
+/// How the API key is sent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum OpenAiChatAuth {
+    /// `Authorization: Bearer <key>`.
+    #[default]
+    Bearer,
+    /// `x-api-key: <JWT>`, signed with the key on every request. The public
+    /// gateway in front of RustLLM expects this.
+    GatewayJwt,
+}
+
 #[derive(Debug, Clone)]
 pub struct OpenAiChatConfig {
     pub base_url: String,
@@ -38,6 +52,9 @@ pub struct OpenAiChatConfig {
     pub timeout: Duration,
     /// Idle-byte timeout during streaming. `None` disables.
     pub read_timeout: Option<Duration>,
+    pub auth: OpenAiChatAuth,
+    /// Name reported in model info and telemetry, e.g. `openai`.
+    pub provider: String,
 }
 
 impl OpenAiChatConfig {
@@ -51,6 +68,30 @@ impl OpenAiChatConfig {
             // 60s without a token from OpenAI ⇒ something's wrong;
             // surface it instead of pretending the request is fine.
             read_timeout: Some(Duration::from_secs(60)),
+            auth: OpenAiChatAuth::Bearer,
+            provider: "openai".into(),
+        }
+    }
+
+    /// A RustLLM server. `url` works with or without the `/v1` suffix.
+    pub fn rustllm(
+        url: &str,
+        api_key: Option<String>,
+        auth: OpenAiChatAuth,
+        model: impl Into<String>,
+    ) -> Self {
+        let root = url.trim().trim_end_matches('/');
+        let root = root.strip_suffix("/v1").unwrap_or(root);
+        Self {
+            base_url: format!("{root}/v1"),
+            api_key: api_key
+                .map(|k| k.trim().to_string())
+                .filter(|k| !k.is_empty()),
+            model: model.into(),
+            timeout: Duration::from_secs(10),
+            read_timeout: Some(Duration::from_secs(60)),
+            auth,
+            provider: "rustllm".into(),
         }
     }
 }
@@ -66,7 +107,8 @@ impl OpenAiChatLlm {
     pub fn new(config: OpenAiChatConfig) -> Result<Self> {
         let mut headers = HeaderMap::new();
         headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
-        if let Some(key) = &config.api_key {
+        // A gateway JWT expires, so it is added per request instead.
+        if let (Some(key), OpenAiChatAuth::Bearer) = (&config.api_key, config.auth) {
             let v = HeaderValue::from_str(&format!("Bearer {key}"))
                 .map_err(|e| LlmError::Decode(format!("invalid api key: {e}")))?;
             headers.insert(AUTHORIZATION, v);
@@ -82,7 +124,7 @@ impl OpenAiChatLlm {
             builder = builder.read_timeout(rt);
         }
         let http = builder.build()?;
-        let model_label = format!("openai/{}", config.model);
+        let model_label = format!("{}/{}", config.provider, config.model);
         Ok(Self {
             http,
             config,
@@ -128,6 +170,10 @@ struct ChatFrame {
     choices: Vec<ChatChoice>,
     #[serde(default)]
     usage: Option<OpenAiUsage>,
+    /// Sent instead of `choices` when the server fails after the stream
+    /// has started.
+    #[serde(default)]
+    error: Option<serde_json::Value>,
 }
 
 #[derive(Deserialize, Default)]
@@ -184,14 +230,15 @@ impl LlmClient for OpenAiChatLlm {
             || self.config.model.contains("gemini");
         ModelInfo {
             id: self.config.model.clone(),
-            provider: "openai".into(),
+            provider: self.config.provider.clone(),
             display_name: self.config.model.clone(),
             capabilities: if vision {
                 ModelCapabilities::OPENAI_VISION
             } else {
                 ModelCapabilities::OPENAI_CHAT
             },
-            context_window: Some(128_000),
+            // RustLLM sets the context per model, so it is not known here.
+            context_window: (self.config.provider != "rustllm").then_some(128_000),
             is_mock: false,
         }
     }
@@ -239,7 +286,13 @@ impl LlmClient for OpenAiChatLlm {
             },
             response_format,
         };
-        let resp = self.http.post(&url).json(&body).send().await?;
+        let mut req = self.http.post(&url).json(&body);
+        if self.config.auth == OpenAiChatAuth::GatewayJwt {
+            if let Some(token) = crate::ollama::gateway_api_key(self.config.api_key.as_deref())? {
+                req = req.header("x-api-key", token);
+            }
+        }
+        let resp = req.send().await?;
         let status = resp.status();
         if !status.is_success() {
             let body = resp.text().await.unwrap_or_default();
@@ -298,6 +351,19 @@ where
                 }
                 match serde_json::from_str::<ChatFrame>(payload) {
                     Ok(frame) => {
+                        if let Some(e) = frame.error {
+                            let status = e
+                                .get("code")
+                                .and_then(serde_json::Value::as_u64)
+                                .and_then(|c| u16::try_from(c).ok())
+                                .unwrap_or(502);
+                            out.push(Err(LlmError::Provider {
+                                status,
+                                body: e.to_string(),
+                            }));
+                            done = true;
+                            break;
+                        }
                         if let Some(u) = frame.usage {
                             out.push(Ok(LlmChunk::Usage(TokenUsage {
                                 prompt_tokens: u.prompt_tokens,
@@ -380,5 +446,70 @@ mod tests {
         }
         assert_eq!(tokens, vec!["Hel".to_string(), "lo".to_string()]);
         assert!(saw_done);
+    }
+
+    #[tokio::test]
+    async fn sse_parser_reports_an_error_sent_mid_stream() {
+        let frames: Vec<Result<bytes::Bytes>> = vec![Ok(bytes::Bytes::from_static(
+            b"data: {\"choices\":[{\"delta\":{\"content\":\"Hi\"}}]}\n\n\
+              data: {\"error\":{\"message\":\"worker lost\",\"code\":504}}\n\n",
+        ))];
+        let out: Vec<_> = parse_sse_stream(futures::stream::iter(frames)).collect().await;
+        assert!(matches!(&out[0], Ok(LlmChunk::Delta(t)) if t == "Hi"));
+        assert!(
+            matches!(&out[1], Err(LlmError::Provider { status: 504, body }) if body.contains("worker lost"))
+        );
+        assert_eq!(out.len(), 2);
+    }
+
+    #[test]
+    fn rustllm_url_works_with_or_without_v1() {
+        for url in ["http://h:8080", "http://h:8080/", "http://h:8080/v1", "http://h:8080/v1/"] {
+            let c = OpenAiChatConfig::rustllm(url, Some(" ".into()), OpenAiChatAuth::Bearer, "m");
+            assert_eq!(c.base_url, "http://h:8080/v1");
+            assert!(c.api_key.is_none(), "a blank key means no key");
+        }
+    }
+
+    /// Stands in for RustLLM and records how each request signs in.
+    #[tokio::test]
+    async fn rustllm_requests_use_the_chosen_auth() {
+        use axum::{http::HeaderMap as Headers, routing::post, Router};
+        use std::sync::{Arc, Mutex};
+
+        type Seen = Arc<Mutex<Vec<(Option<String>, Option<String>)>>>;
+        let seen: Seen = Seen::default();
+        let log = seen.clone();
+        let app = Router::new().route(
+            "/v1/chat/completions",
+            post(move |h: Headers| async move {
+                let get = |n: &str| h.get(n).map(|v| v.to_str().unwrap().to_string());
+                log.lock().unwrap().push((get("authorization"), get("x-api-key")));
+                "data: {\"choices\":[{\"delta\":{\"content\":\"ok\"}}]}\n\ndata: [DONE]\n\n"
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+
+        for (key, auth) in [
+            (None, OpenAiChatAuth::Bearer),
+            (Some("k1".to_string()), OpenAiChatAuth::Bearer),
+            (Some("test-secret".to_string()), OpenAiChatAuth::GatewayJwt),
+        ] {
+            let llm = OpenAiChatLlm::new(OpenAiChatConfig::rustllm(&url, key, auth, "m")).unwrap();
+            assert_eq!(llm.model(), "rustllm/m");
+            assert_eq!(llm.info().provider, "rustllm");
+            assert_eq!(llm.info().context_window, None);
+            let prompt = Prompt { system: None, user: "hi".into() };
+            let out: Vec<_> = llm.generate_with_options(prompt, GenerateOptions::default())
+                .await.unwrap().collect().await;
+            assert!(matches!(&out[0], Ok(LlmChunk::Delta(t)) if t == "ok"));
+        }
+        let seen = seen.lock().unwrap();
+        assert_eq!(seen[0], (None, None));
+        assert_eq!(seen[1], (Some("Bearer k1".into()), None));
+        assert!(seen[2].0.is_none());
+        assert!(seen[2].1.as_deref().unwrap().starts_with("eyJ"));
     }
 }

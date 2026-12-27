@@ -30,7 +30,9 @@ use nebula_chunk::{Chunker, FixedSizeChunker};
 use nebula_embed::{Embedder, MockEmbedder, OpenAiEmbedder, OpenAiEmbedderConfig};
 use nebula_grpc::GrpcState;
 use nebula_index::TextIndex;
-use nebula_llm::{LlmClient, MockLlm, OllamaConfig, OllamaLlm, OpenAiChatConfig, OpenAiChatLlm};
+use nebula_llm::{
+    LlmClient, MockLlm, OllamaConfig, OllamaLlm, OpenAiChatAuth, OpenAiChatConfig, OpenAiChatLlm,
+};
 use nebula_redis_cache::{RedisCacheConfig, RedisEmbedCache};
 use nebula_server::snapshot_scheduler::{self, SnapshotSchedulerConfig};
 use nebula_server::state::{FollowerCursor, TeeCursorStore};
@@ -625,7 +627,34 @@ async fn async_main(workers: usize) -> Result<(), Box<dyn std::error::Error>> {
     let connect_timeout = Duration::from_secs(llm_connect_secs);
     let read_timeout = llm_read_secs.map(Duration::from_secs);
 
-    let llm: Arc<dyn LlmClient> = if let Ok(key) = std::env::var("NEBULA_LLM_OPENAI_KEY") {
+    let set = |var: &str| std::env::var(var).ok().filter(|s| !s.trim().is_empty());
+    let llm: Arc<dyn LlmClient> = if let Some(url) = set("NEBULA_LLM_RUSTLLM_URL") {
+        // RustLLM, our own model server, over its `/v1` API.
+        let gateway = matches!(
+            set("NEBULA_LLM_RUSTLLM_AUTH").unwrap_or_default().to_ascii_lowercase().as_str(),
+            "x-api-key" | "x_api_key" | "gateway"
+        );
+        let (auth, key) = if gateway {
+            // Same signing secret the embedder uses for the gateway.
+            let key = set("NEBULA_LLM_RUSTLLM_KEY").or_else(|| set("NEBULA_LLM_OLLAMA_TOKEN"));
+            if key.is_none() {
+                tracing::warn!(
+                    "NEBULA_LLM_RUSTLLM_AUTH is x-api-key but no key is set \
+                     (NEBULA_LLM_RUSTLLM_KEY): the gateway will refuse requests"
+                );
+            }
+            (OpenAiChatAuth::GatewayJwt, key)
+        } else {
+            (OpenAiChatAuth::Bearer, set("NEBULA_LLM_RUSTLLM_KEY"))
+        };
+        let model = set("NEBULA_LLM_MODEL").unwrap_or_else(|| "default".into());
+        let cfg = OpenAiChatConfig {
+            timeout: connect_timeout,
+            read_timeout,
+            ..OpenAiChatConfig::rustllm(&url, key, auth, model)
+        };
+        Arc::new(OpenAiChatLlm::new(cfg)?)
+    } else if let Ok(key) = std::env::var("NEBULA_LLM_OPENAI_KEY") {
         let base = std::env::var("NEBULA_LLM_OPENAI_BASE")
             .unwrap_or_else(|_| "https://api.openai.com/v1".into());
         let model = std::env::var("NEBULA_LLM_MODEL").unwrap_or_else(|_| "gpt-4o-mini".into());
@@ -635,6 +664,8 @@ async fn async_main(workers: usize) -> Result<(), Box<dyn std::error::Error>> {
             model,
             timeout: connect_timeout,
             read_timeout,
+            auth: OpenAiChatAuth::Bearer,
+            provider: "openai".into(),
         };
         Arc::new(OpenAiChatLlm::new(cfg)?)
     } else if let Ok(base) = std::env::var("NEBULA_LLM_OLLAMA_URL") {
@@ -669,8 +700,8 @@ async fn async_main(workers: usize) -> Result<(), Box<dyn std::error::Error>> {
         // unconfigured deployment is visible in the logs rather than
         // silently degraded.
         tracing::warn!(
-            "no LLM provider configured (set NEBULA_LLM_OLLAMA_URL or \
-             NEBULA_LLM_OPENAI_KEY) - falling back to MockLlm, which ECHOES \
+            "no LLM provider configured (set NEBULA_LLM_RUSTLLM_URL, \
+             NEBULA_LLM_OLLAMA_URL or NEBULA_LLM_OPENAI_KEY) - falling back to MockLlm, which ECHOES \
              the prompt instead of generating an answer. /ai/rag and \
              /rag/answer will return unusable results."
         );

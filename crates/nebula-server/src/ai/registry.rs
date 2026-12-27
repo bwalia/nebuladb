@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use nebula_llm::{
     AnthropicConfig, AnthropicLlm, GeminiConfig, GeminiLlm, LlmClient, MockLlm, ModelInfo,
-    OllamaConfig, OllamaLlm, OpenAiChatConfig, OpenAiChatLlm,
+    OllamaConfig, OllamaLlm, OpenAiChatAuth, OpenAiChatConfig, OpenAiChatLlm,
 };
 use serde::{Deserialize, Serialize};
 use tracing::{info, warn};
@@ -122,6 +122,8 @@ impl AiGateway {
                 model,
                 timeout: Duration::from_secs(10),
                 read_timeout: Some(Duration::from_secs(120)),
+                auth: OpenAiChatAuth::Bearer,
+                provider: "openai".into(),
             };
             match OpenAiChatLlm::new(cfg) {
                 Ok(llm) => {
