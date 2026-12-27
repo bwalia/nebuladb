@@ -1499,16 +1499,14 @@ async fn ai_rag(
 
     let wants_stream = req.stream || qs.stream.unwrap_or(false);
     if wants_stream {
-        // Kick off the LLM stream inside the handler so a provider
-        // error (bad key, dead Ollama) surfaces as an HTTP 5xx
-        // *before* we commit to an `Sse` response. Once we hand axum
-        // an `Sse` there's no way to send a status code.
+        // A provider that fails straight away (bad key, dead Ollama)
+        // still surfaces as an HTTP 5xx. Past that short wait we commit
+        // to the `Sse` response, so the context events go out while the
+        // model is working; a later failure becomes an `error` event.
         if let Some(r) = rex.as_mut() {
             r.llm_started = std::time::Instant::now();
         }
-        let llm_stream = s
-            .llm
-            .generate(prompt)
+        let llm_stream = nebula_llm::generate_deferred(std::sync::Arc::clone(&s.llm), prompt)
             .await
             .map_err(|e| ApiError::Internal(format!("llm: {e}")))?;
         Ok((

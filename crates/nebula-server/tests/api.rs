@@ -863,6 +863,72 @@ async fn rag_stream_forwards_llm_deltas() {
     assert!(text.contains("event: done"));
 }
 
+/// An LLM that fails after `delay`, like a provider that is slow or down.
+struct FailingLlm {
+    delay: std::time::Duration,
+}
+
+#[async_trait::async_trait]
+impl nebula_llm::LlmClient for FailingLlm {
+    fn model(&self) -> &str {
+        "failing"
+    }
+
+    async fn generate_with_options(
+        &self,
+        _: nebula_llm::Prompt,
+        _: nebula_llm::GenerateOptions,
+    ) -> nebula_llm::Result<
+        futures::stream::BoxStream<'static, nebula_llm::Result<nebula_llm::LlmChunk>>,
+    > {
+        tokio::time::sleep(self.delay).await;
+        Err(nebula_llm::LlmError::Empty)
+    }
+}
+
+async fn stream_rag_with(delay: std::time::Duration) -> axum::response::Response {
+    let mut state = app_state(&[]);
+    state.llm = std::sync::Arc::new(FailingLlm { delay });
+    state
+        .index
+        .upsert_text("docs", "1", "widgets fly", serde_json::json!({}))
+        .await
+        .unwrap();
+    build_router(state)
+        .oneshot(
+            Request::post("/api/v1/ai/rag")
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"query":"widgets","top_k":1,"stream":true}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn rag_stream_sends_context_while_the_llm_is_still_working() {
+    // The LLM needs 3 s; the context must be readable well before that.
+    let started = std::time::Instant::now();
+    let res = stream_rag_with(std::time::Duration::from_secs(3)).await;
+    assert_eq!(res.status(), StatusCode::OK);
+    let mut body = res.into_body();
+    let first = body.frame().await.unwrap().unwrap().into_data().unwrap();
+    assert!(started.elapsed() < std::time::Duration::from_secs(2));
+    assert!(String::from_utf8_lossy(&first).contains("event: context"));
+
+    // Its late failure arrives inside the stream, which still ends cleanly.
+    let rest = body.collect().await.unwrap().to_bytes();
+    let rest = String::from_utf8_lossy(&rest);
+    assert!(rest.contains("event: error"), "{rest}");
+    assert!(rest.contains("event: done"), "{rest}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn rag_stream_reports_an_immediate_llm_failure_as_http_500() {
+    let res = stream_rag_with(std::time::Duration::ZERO).await;
+    assert_eq!(res.status(), StatusCode::INTERNAL_SERVER_ERROR);
+}
+
 // Multi-thread runtime required: TextIndex writes use
 // tokio::task::block_in_place (crates/nebula-index/src/lib.rs:410).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
