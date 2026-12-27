@@ -1,6 +1,19 @@
 {
   "posts": [
     {
+      "slug": "policy-rag-chat",
+      "url": "/blog/policy-rag-chat.html",
+      "title": "Chat with your company policies: a RAG demo you can run in one command",
+      "date": "2026-12-27",
+      "category": "Tutorial",
+      "tags": [
+        "RAG",
+        "Docker Compose",
+        "Ollama"
+      ],
+      "excerpt": "Ask a plain question, see which policy passages NebulaDB found, and read an answer that cites them. It runs on your own computer with Docker Compose and no API key."
+    },
+    {
       "slug": "follower-pvc-recreate",
       "url": "/blog/follower-pvc-recreate.html",
       "title": "Recreating a NebulaDB follower PVC on a larger node",

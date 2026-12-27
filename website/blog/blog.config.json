@@ -5,6 +5,16 @@
   "ignoreTitleWords": ["nebuladb"],
   "relatedPages": [
     {
+      "keywords": ["rag", "ollama", "ai", "agents"],
+      "title": "NebulaDB for AI agents",
+      "url": "/agents.html"
+    },
+    {
+      "keywords": ["rag", "demo"],
+      "title": "Watch the RAG chat demo",
+      "url": "/demos.html#rag-chat"
+    },
+    {
       "keywords": ["kubernetes", "operator", "helm", "storage", "pvc", "deployment"],
       "title": "Kubernetes and deployment",
       "url": "/features.html#k8s"
