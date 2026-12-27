@@ -480,12 +480,9 @@ impl pb::ai_service_server::AiService for AiSvc {
         let snippets: Vec<&str> = hits.iter().map(|h| h.text.as_str()).collect();
         let prompt = build_rag_prompt(&r.query, &snippets);
 
-        // Kick off the LLM before returning so a provider-level failure
-        // (bad key, dead Ollama) is a pre-stream error.
-        let mut llm_stream = self
-            .state
-            .llm
-            .generate(prompt)
+        // A provider that fails straight away (bad key, dead Ollama) is a
+        // pre-stream error. A slow one doesn't hold back the context.
+        let mut llm_stream = nebula_llm::generate_deferred(self.state.llm.clone(), prompt)
             .await
             .map_err(|e| Status::internal(format!("llm: {e}")))?;
 

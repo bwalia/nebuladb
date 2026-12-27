@@ -12,7 +12,7 @@ serde_json.workspace = true
 async-trait.workspace = true
 futures.workspace = true
 reqwest = { workspace = true, features = ["stream"] }
-tokio = { workspace = true }
+tokio = { workspace = true, features = ["time"] }
 tracing.workspace = true
 bytes.workspace = true
 jsonwebtoken.workspace = true

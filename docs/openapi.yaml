@@ -270,7 +270,9 @@ paths:
       description: |
         Returns JSON by default. Pass `stream: true` in the body (or `?stream=true`
         query parameter) to receive a `text/event-stream` with `context`,
-        `answer_delta`, and `done` events.
+        `answer_delta`, and `done` events. The `context` events are sent without
+        waiting for the model. If the model fails after that, the stream carries an
+        `error` event instead of an HTTP error status.
       parameters:
         - { in: query, name: stream, required: false, schema: { type: boolean } }
       requestBody:
