@@ -1875,6 +1875,47 @@ async fn follower_still_accepts_reads() {
     );
 }
 
+/// Searches are POSTs that only read. They fail over to the follower while
+/// the leader restarts, so the follower must answer them.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn follower_answers_searches_despite_post() {
+    let app = build_router(app_state_with_role(NodeRole::Follower));
+    let post = |path: &'static str, body: String| {
+        let app = app.clone();
+        async move {
+            app.oneshot(
+                Request::post(path)
+                    .header("content-type", "application/json")
+                    .body(Body::from(body))
+                    .unwrap(),
+            )
+            .await
+            .unwrap()
+            .status()
+        }
+    };
+    let vector = serde_json::json!({ "vector": vec![0.1; 32], "top_k": 1 }).to_string();
+    for (path, body) in [
+        ("/api/v1/ai/search", r#"{"query":"x","top_k":1}"#.into()),
+        ("/api/v1/vector/search", vector),
+        ("/api/v1/rag/answer", r#"{"query":"x","top_k":1}"#.into()),
+        (
+            "/api/v1/azure-search/indexes/docs/docs/search",
+            r#"{"search":"x","top":1}"#.into(),
+        ),
+    ] {
+        assert_eq!(post(path, body).await, StatusCode::OK, "{path}");
+    }
+    // Near neighbours that write are still refused.
+    for path in [
+        "/api/v1/azure-search/indexes/docs/docs/index",
+        "/api/v1/ai/tenant/seed",
+        "/api/v1/bucket/docs/docs/bulk",
+    ] {
+        assert_eq!(post(path, "{}".into()).await, StatusCode::CONFLICT, "{path}");
+    }
+}
+
 // Multi-thread runtime required: TextIndex writes use
 // tokio::task::block_in_place (crates/nebula-index/src/lib.rs:410).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
