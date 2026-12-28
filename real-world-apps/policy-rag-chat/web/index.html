@@ -66,7 +66,7 @@ pre { background: var(--surface); border: 1px solid var(--line); border-radius: 
 <body>
 <main>
   <h1>Policy chat</h1>
-  <p class="lead">Answers come from the documents in your <code>policies</code> folder, with the sources shown.</p>
+  <p class="lead">Answers come from the policy documents, with the sources shown.</p>
 
   <form id="form">
     <input id="q" type="text" aria-label="Your question" placeholder="Ask about a company policy" maxlength="1000" autocomplete="off" required />
@@ -103,7 +103,8 @@ async function post(path, body, signal) {
     body: JSON.stringify(body),
     signal,
   });
-  if (!resp.ok) throw new Error(`The server answered ${resp.status}. See "docker compose logs nebuladb".`);
+  if (resp.status === 429) throw Object.assign(new Error("The demo is busy. Try again in a moment."), { busy: true });
+  if (!resp.ok) throw new Error(`Something went wrong (error ${resp.status}). Try again in a moment.`);
   return resp;
 }
 
@@ -240,7 +241,18 @@ async function ask(question) {
     time.textContent = `First words ${ms(first)} · finished ${ms(performance.now() - start)}`;
   } catch (e) {
     if (!answer) answerBox.replaceChildren();
-    wrote.append(el("p", abort.signal.aborted ? "wait" : "err", abort.signal.aborted ? "Stopped." : e.message));
+    if (abort.signal.aborted) wrote.append(el("p", "wait", "Stopped."));
+    else {
+      console.error(e);
+      // Search works without the model that writes answers, so the passages
+      // are still worth reading.
+      const offline = passages.length && !e.busy;
+      wrote.append(
+        !offline ? el("p", "err", e.message)
+        : answer ? el("p", "err", "The answer stopped before it was finished. Try again in a moment.")
+        : el("p", "wait", "The answer writer is offline. Here are the policies that match.")
+      );
+    }
   } finally {
     abort.abort();
     running = null;

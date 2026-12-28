@@ -1,0 +1,33 @@
+# Hosted copy of this demo: https://policy-demo.nebuladb.net (see k8s/README.md)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: policy-demo
+resources:
+  - k8s/namespace.yaml
+  - k8s/app.yaml
+  - k8s/network-policy.yaml
+configMapGenerator:
+  - name: web
+    files:
+      - web/index.html
+      - web/instructions.txt
+  - name: nginx
+    files:
+      - default.conf=k8s/nginx.conf
+  - name: scripts
+    files:
+      - scripts/load_policies.py
+  - name: policies
+    files:
+      - policies/POL-FIN-02.md
+      - policies/POL-FIN-06.md
+      - policies/POL-HR-12.md
+      - policies/POL-HR-18.md
+      - policies/POL-IT-04.md
+      - policies/POL-IT-09.md
+      - policies/POL-LEG-05.md
+      - policies/POL-LEG-08.md
+      - policies/POL-SEC-03.md
+      - policies/POL-SEC-07.md
+      - policies/POL-SEC-11.md
+      - policies/POL-TRV-01.md
