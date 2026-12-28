@@ -1,0 +1,13 @@
+# Visitors reach the page; the pod reaches the model server and nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: policy-demo
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{port: 8088}]
+  egress:
+    - to: [{ipBlock: {cidr: 192.168.1.177/32}}]
+      ports: [{port: 11434}]
