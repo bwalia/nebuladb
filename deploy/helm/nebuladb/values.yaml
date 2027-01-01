@@ -125,6 +125,10 @@ server:
     # the LAN IP in prod. This listener needs no key; for one that does, set
     # NEBULA_LLM_RUSTLLM_KEY in the Secret.
     NEBULA_LLM_RUSTLLM_URL: "http://192.168.1.177:11434"
+    # Amazon Bedrock as an extra chat model: put NEBULA_AI_BEDROCK_KEY in the
+    # Secret. Region and model default to London and a model answered there.
+    # NEBULA_AI_BEDROCK_REGION: "eu-west-2"
+    # NEBULA_AI_BEDROCK_MODEL: "anthropic.claude-opus-5-5"
     # Prefer 3b-dash: already kept hot on the LAN host and avoids
     # thrashing when llama3.1:8b is also resident in VRAM (plain
     # llama3.2:3b then hangs / times out with "error sending request").

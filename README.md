@@ -271,6 +271,10 @@ Every knob is an environment variable; none are required.
 | `NEBULA_LLM_OLLAMA_URL`    | *(unset → MockLlm)*             | Ollama base URL for RAG                 |
 | `NEBULA_LLM_OLLAMA_TOKEN`  | *(unset)*                       | Bearer JWT for authenticated Ollama gateways (`NEBULA_LLM_OLLAMA_JWT` alias) |
 | `NEBULA_LLM_OPENAI_KEY`    | *(unset)*                       | Overrides Ollama; OpenAI chat for RAG   |
+| `NEBULA_AI_BEDROCK_KEY`    | *(unset)*                       | Bedrock API key; adds Amazon Bedrock as a chat provider (`AWS_BEARER_TOKEN_BEDROCK` also works) |
+| `NEBULA_AI_BEDROCK_REGION` | `eu-west-2`                     | AWS region to call                      |
+| `NEBULA_AI_BEDROCK_MODEL`  | `anthropic.claude-opus-5-5`     | Any Bedrock chat model. A plain id stays in the region; `eu.`, `us.` and `global.` ids can be answered elsewhere |
+| `NEBULA_AI_BEDROCK_BASE`   | *(AWS endpoint for the region)* | Another endpoint, such as a VPC endpoint |
 | `NEBULA_CHUNK_CHARS`       | `500`                           | Chunker window                          |
 | `NEBULA_CHUNK_OVERLAP`     | `50`                            | Chunker overlap                         |
 | `NEBULA_SQL_CACHE`         | `on`                            | SQL result cache                        |

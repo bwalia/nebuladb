@@ -205,6 +205,8 @@ pub async fn ai_chat(
             "provider": info.provider,
             "model": info.id,
             "trace_id": trace.id,
+            // Set when the chosen provider failed and another one answered.
+            "fallback_used": trace.fallback_used,
             "usage": {
                 "prompt_tokens": trace.prompt_tokens,
                 "completion_tokens": trace.completion_tokens,

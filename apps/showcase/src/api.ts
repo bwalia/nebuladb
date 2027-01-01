@@ -916,6 +916,8 @@ export interface AiChatResponse {
   provider: string;
   model: string;
   trace_id: string;
+  /** Provider that answered instead, when the chosen one failed. Older servers leave it out. */
+  fallback_used?: string | null;
   usage: { prompt_tokens: number | null; completion_tokens: number | null };
   is_mock: boolean;
 }
