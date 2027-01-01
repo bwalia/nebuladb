@@ -1,0 +1,238 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:01.885
+Divorce means paperwork.
+
+00:00:01.885 --> 00:00:06.939
+Forms, deadlines, bank statements, and a court bundle with strict rules.
+
+00:00:06.939 --> 00:00:11.712
+Much of it is routine work that people pay a lawyer for by the hour.
+
+00:00:11.712 --> 00:00:16.696
+This prototype, built on NebulaDB, helps someone prepare it themselves.
+
+00:00:16.696 --> 00:00:19.715
+It covers money cases in England and Wales.
+
+00:00:19.715 --> 00:00:23.295
+The family is invented, and it is not legal advice.
+
+00:00:23.753 --> 00:00:25.337
+Meet Alex and Sam Morgan.
+
+00:00:25.337 --> 00:00:28.252
+Neither has a lawyer, and we are helping Alex.
+
+00:00:28.252 --> 00:00:35.158
+The overview shows the hearing date, and what needs attention: tasks, assets, questions about the statements,
+
+00:00:35.158 --> 00:00:36.996
+and problems with the bundle.
+
+00:00:37.531 --> 00:00:40.380
+Below that, the next five jobs, in date order.
+
+00:00:40.380 --> 00:00:45.336
+And the offer at the top never goes away: a solicitor or barrister can check the
+
+00:00:45.336 --> 00:00:46.513
+work, at any stage.
+
+00:00:46.513 --> 00:00:47.442
+It is optional.
+
+00:00:47.900 --> 00:00:53.130
+Filing dates are worked out from the hearing date, using the court rules for counting days,
+
+00:00:53.130 --> 00:00:54.682
+weekends and bank holidays.
+
+00:00:54.682 --> 00:00:56.234
+Each one links to its rule.
+
+00:00:56.694 --> 00:01:01.566
+If the court moves the hearing three weeks, to the twenty second of April, every date
+
+00:01:01.566 --> 00:01:02.368
+moves with it.
+
+00:01:02.368 --> 00:01:05.922
+It also handles the settlement hearing, and the final hearing.
+
+00:01:06.383 --> 00:01:12.227
+The money page lists every asset, debt and pension, with a grade for the evidence behind
+
+00:01:12.227 --> 00:01:12.426
+it.
+
+00:01:12.426 --> 00:01:14.617
+A statement from the bank is a B.
+
+00:01:14.617 --> 00:01:16.410
+A photo on its own is an E.
+
+00:01:16.873 --> 00:01:22.312
+The engagement ring is insured for six thousand eight hundred pounds, but that is the cost
+
+00:01:22.312 --> 00:01:24.971
+of replacing it, not what it would sell for.
+
+00:01:24.971 --> 00:01:28.899
+So it is listed, but not counted, until there is better evidence.
+
+00:01:29.363 --> 00:01:30.504
+Then try a split.
+
+00:01:30.504 --> 00:01:36.143
+Move the slider to sixty percent, and the page works out what each person would have
+
+00:01:36.143 --> 00:01:37.485
+if the home is sold.
+
+00:01:37.485 --> 00:01:39.969
+This is arithmetic, not a prediction.
+
+00:01:39.969 --> 00:01:41.513
+A court has no formula.
+
+00:01:41.983 --> 00:01:43.944
+Next, Sam's bank statements.
+
+00:01:43.944 --> 00:01:47.447
+Plain code checks every line, with no AI involved.
+
+00:01:47.447 --> 00:01:53.962
+It found six transfers, thirteen thousand five hundred pounds in total, to an account that is
+
+00:01:53.962 --> 00:01:55.923
+not on Sam's financial form.
+
+00:01:56.395 --> 00:02:00.094
+It also found a missing month, and a page that does not add up.
+
+00:02:00.094 --> 00:02:03.264
+These are reasons to ask, not proof of anything wrong.
+
+00:02:03.264 --> 00:02:07.374
+The questions go into a draft questionnaire you can download and edit.
+
+00:02:07.833 --> 00:02:09.926
+The court bundle has its own rules.
+
+00:02:09.926 --> 00:02:15.067
+The checks spot a settlement letter that the judge deciding the case must not see, and
+
+00:02:15.067 --> 00:02:18.176
+messages and bank statements that normally stay out.
+
+00:02:18.752 --> 00:02:24.061
+Take them out, and the pages renumber themselves, from one hundred and seventy pages to eighty
+
+00:02:24.061 --> 00:02:24.400
+eight.
+
+00:02:24.400 --> 00:02:28.466
+It still shows what is left to fix: a chronology that is too long, and a
+
+00:02:28.466 --> 00:02:30.047
+position statement to write.
+
+00:02:30.502 --> 00:02:35.995
+The law library holds short summaries of the rules, each linked to the official page.
+
+00:02:35.995 --> 00:02:38.386
+Search by meaning, in everyday words.
+
+00:02:38.386 --> 00:02:42.457
+Ask who pays the lawyers, and NebulaDB finds the rule on costs.
+
+00:02:42.915 --> 00:02:47.909
+Now the assistant, running on Claude in Amazon Bedrock, in the London region.
+
+00:02:47.909 --> 00:02:50.050
+Ask what to do next, and by when.
+
+00:02:50.050 --> 00:02:55.368
+It picks its tools, runs the page's own checks, and searches the case file and the
+
+00:02:55.368 --> 00:02:56.925
+law library in NebulaDB.
+
+00:02:57.515 --> 00:03:02.524
+The answer gives the next deadline, the seventeenth of March, and every sentence points to a
+
+00:03:02.524 --> 00:03:03.396
+numbered source.
+
+00:03:03.396 --> 00:03:07.207
+Any sentence that doesn't match a source is removed before you see it.
+
+00:03:07.671 --> 00:03:08.768
+Try a harder one.
+
+00:03:08.768 --> 00:03:12.380
+What do the bank statements show, and what should I ask?
+
+00:03:12.380 --> 00:03:14.766
+The dates and amounts come from code.
+
+00:03:14.766 --> 00:03:19.217
+The model only puts them into words, so it isn't left to do the sums.
+
+00:03:20.529 --> 00:03:25.967
+It explains the unlisted account and the missing month, and suggests fair questions.
+
+00:03:25.967 --> 00:03:30.757
+Open how it worked this out to see each tool, each search, and how long it
+
+00:03:30.757 --> 00:03:31.081
+took.
+
+00:03:31.547 --> 00:03:33.258
+It also knows when to stop.
+
+00:03:33.258 --> 00:03:37.377
+Ask how much will I get, and it declines, before any AI is asked.
+
+00:03:37.377 --> 00:03:42.573
+Nobody can promise what a judge will decide, so it points you to a lawyer instead.
+
+00:03:43.032 --> 00:03:45.084
+And safety comes before paperwork.
+
+00:03:45.084 --> 00:03:50.275
+If someone says they have been threatened, the case work stops, and the page shows who
+
+00:03:50.275 --> 00:03:50.758
+to call.
+
+00:03:50.758 --> 00:03:53.233
+That message is never written to the log.
+
+00:03:53.704 --> 00:03:58.538
+When you want a second opinion, lawyer review lists ways to find a solicitor or barrister,
+
+00:03:58.538 --> 00:04:01.599
+including free help, and the questions worth asking them.
+
+00:04:03.424 --> 00:04:09.559
+One click downloads a review pack: the assets, the evidence, the deadlines, the open points, and
+
+00:04:09.559 --> 00:04:11.348
+a record of how AI was used.
+
+00:04:11.348 --> 00:04:15.438
+A lawyer can start from a tidy file, instead of a box of papers.
+
+00:04:17.527 --> 00:04:21.143
+The case file, the law and the searches, all in NebulaDB.
+
+00:04:21.143 --> 00:04:25.583
+Checks done by code, and answers from Bedrock that show their sources.
+
+00:04:25.583 --> 00:04:31.165
+It's a prototype, and a family lawyer should check the rules before anyone relies on it.
+
+00:04:31.165 --> 00:04:33.195
+Try it yourself in the showcase.
