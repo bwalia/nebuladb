@@ -510,6 +510,19 @@ serviceMonitor:
   # Constant labels added to every target, e.g. {cluster: nebuladb-prod}.
   targetLabels: {}
 
+# Probes of the public addresses and the leader, with alerts
+# (templates/availability.yaml).
+availability:
+  enabled: false
+  # host:port of a blackbox exporter, and the module that wants a 2xx.
+  prober: ""
+  module: http_2xx
+  interval: 15s
+  timeout: 10s
+  # Extra labels, so Prometheus's probeSelector picks the Probes up.
+  labels: {}
+  publicUrls: []
+
 # ---------------------------------------------------------------------------
 # App secrets via External Secrets Operator (wslvault) — mirrors beacon
 # ---------------------------------------------------------------------------

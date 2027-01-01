@@ -82,11 +82,18 @@ spec:
       services:
         - name: {{ $fullName }}-api-read-0
           kind: TraefikService
+    # /healthz follows the reads: while the leader loads its data after a
+    # restart the API still answers searches, so a client's health check must
+    # not call it down. NebulaWritesUnavailable covers the leader itself.
+    - kind: Rule
+      priority: 95
+      match: {{ printf "Host(`%s`) && Path(`/healthz`)" .Values.apiIngress.host | quote }}
+      services:
+        - name: {{ $fullName }}-api-read-0
+          kind: TraefikService
     - kind: Rule
       priority: 90
-      match: >-
-        Host(`{{ .Values.apiIngress.host }}`)
-        && (PathPrefix(`/api/v1`) || Path(`/healthz`))
+      match: {{ printf "Host(`%s`) && PathPrefix(`/api/v1`)" .Values.apiIngress.host | quote }}
       services:
         - name: {{ $leader }}
           port: rest

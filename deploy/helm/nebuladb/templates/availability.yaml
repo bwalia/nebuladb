@@ -1,0 +1,77 @@
+{{- if .Values.availability.enabled -}}
+{{- $a := .Values.availability }}
+{{- $name := include "nebuladb.fullname" . }}
+# Probes NebulaDB the way a client reaches it and keeps the time each stage
+# took (DNS, connect, TLS, processing: probe_http_duration_seconds), so a
+# short outage leaves evidence of where it happened. On 1 Jan 2027 two
+# public checks got no answer while the leader was up, and nothing had
+# recorded enough to say why.
+#
+# Needs the Prometheus operator and a blackbox exporter with these modules.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: {{ $name }}-public
+  labels:
+    {{- include "nebuladb.labels" . | nindent 4 }}
+    {{- toYaml $a.labels | nindent 4 }}
+spec:
+  jobName: {{ $name }}-public
+  interval: {{ $a.interval }}
+  scrapeTimeout: {{ $a.timeout }}
+  prober: {url: {{ $a.prober | quote }}}
+  module: {{ $a.module }}
+  targets:
+    staticConfig:
+      static: {{- toYaml $a.publicUrls | nindent 8 }}
+---
+# The leader is the only copy that takes writes, and it answers 503 until it
+# has loaded its data.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: {{ $name }}-leader
+  labels:
+    {{- include "nebuladb.labels" . | nindent 4 }}
+    {{- toYaml $a.labels | nindent 4 }}
+spec:
+  jobName: {{ $name }}-leader
+  interval: {{ $a.interval }}
+  scrapeTimeout: {{ $a.timeout }}
+  prober: {url: {{ $a.prober | quote }}}
+  module: {{ $a.module }}
+  targets:
+    staticConfig:
+      static:
+        - http://{{ include "nebuladb.server.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.server.service.restPort }}/healthz
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ $name }}-availability
+  labels:
+    {{- include "nebuladb.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: {{ $name }}-availability
+      rules:
+        - alert: NebulaPublicDown
+          expr: probe_success{job="{{ $name }}-public"} == 0
+          for: 1m
+          labels: {severity: critical, service: nebuladb}
+          annotations:
+            summary: {{ `"{{ $labels.instance }} has not answered for a minute"` }}
+        - alert: NebulaPublicBlips
+          expr: avg_over_time(probe_success{job="{{ $name }}-public"}[30m]) < 0.99
+          labels: {severity: warning, service: nebuladb}
+          annotations:
+            summary: {{ `"{{ $labels.instance }} failed more than 1% of checks in 30 minutes"` }}
+            description: "Compare probe_http_duration_seconds by phase (resolve, connect, tls, processing) with the {{ $name }}-leader probe to see whether the network or the database was at fault."
+        - alert: NebulaWritesUnavailable
+          expr: probe_success{job="{{ $name }}-leader"} == 0
+          for: 2m
+          labels: {severity: critical, service: nebuladb}
+          annotations:
+            summary: "The NebulaDB leader is not serving, so writes are refused"
+            description: "Searches fail over to the other copies. Expected while a deploy restarts the leader; otherwise see docs/runbooks/ha-replication.md."
+{{- end }}

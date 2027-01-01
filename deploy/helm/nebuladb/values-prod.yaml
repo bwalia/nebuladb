@@ -418,6 +418,14 @@ ha:
         cpu: "100m"
         memory: "32Gi"
 
+availability:
+  enabled: true
+  prober: obs-blackbox-prometheus-blackbox-exporter.prod.svc:9115
+  labels: {release: obs}
+  publicUrls:
+    - https://api.nebuladb.net/healthz
+    - https://showcase.nebuladb.net/livez
+
 watchdog:
   enabled: true
   publicUrls:
