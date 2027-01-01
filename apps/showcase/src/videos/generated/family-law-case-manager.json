@@ -1,0 +1,73 @@
+{
+  "slug": "family-law-case-manager",
+  "title": "Family Law Case Manager",
+  "topic": "Industry use cases",
+  "tags": [
+    "family law",
+    "divorce",
+    "legal",
+    "form e",
+    "court bundle",
+    "deadlines",
+    "financial remedy",
+    "bedrock",
+    "rag",
+    "citations"
+  ],
+  "summary": "Prepare a money case on divorce in England and Wales: filing dates, an evidence-graded asset schedule, bank statement checks, a court bundle, a law library, and an assistant on Amazon Bedrock that cites its sources.",
+  "tab": "familylaw",
+  "hash": null,
+  "level": "Demo",
+  "duration": 275,
+  "src": "/videos/family-law-case-manager.mp4",
+  "poster": "/videos/posters/family-law-case-manager.jpg",
+  "captions": "/videos/captions/family-law-case-manager.vtt",
+  "chapters": [
+    {
+      "t": 0,
+      "title": "Introduction"
+    },
+    {
+      "t": 24,
+      "title": "The case at a glance"
+    },
+    {
+      "t": 48,
+      "title": "Filing dates"
+    },
+    {
+      "t": 66,
+      "title": "Assets and evidence"
+    },
+    {
+      "t": 102,
+      "title": "Bank statement checks"
+    },
+    {
+      "t": 128,
+      "title": "The court bundle"
+    },
+    {
+      "t": 151,
+      "title": "The law library"
+    },
+    {
+      "t": 163,
+      "title": "The AI assistant"
+    },
+    {
+      "t": 212,
+      "title": "What it won't do"
+    },
+    {
+      "t": 234,
+      "title": "A lawyer's check"
+    },
+    {
+      "t": 258,
+      "title": "Recap"
+    }
+  ],
+  "transcript": "Divorce means paperwork. Forms, deadlines, bank statements, and a court bundle with strict rules. Much of it is routine work that people pay a lawyer for by the hour. This prototype, built on NebulaDB, helps someone prepare it themselves. It covers money cases in England and Wales. The family is invented, and it is not legal advice.\n\nMeet Alex and Sam Morgan. Neither has a lawyer, and we are helping Alex. The overview shows the hearing date, and what needs attention: tasks, assets, questions about the statements, and problems with the bundle.\n\nBelow that, the next five jobs, in date order. And the offer at the top never goes away: a solicitor or barrister can check the work, at any stage. It is optional.\n\nFiling dates are worked out from the hearing date, using the court rules for counting days, weekends and bank holidays. Each one links to its rule.\n\nIf the court moves the hearing three weeks, to the twenty second of April, every date moves with it. It also handles the settlement hearing, and the final hearing.\n\nThe money page lists every asset, debt and pension, with a grade for the evidence behind it. A statement from the bank is a B. A photo on its own is an E.\n\nThe engagement ring is insured for six thousand eight hundred pounds, but that is the cost of replacing it, not what it would sell for. So it is listed, but not counted, until there is better evidence.\n\nThen try a split. Move the slider to sixty percent, and the page works out what each person would have if the home is sold. This is arithmetic, not a prediction. A court has no formula.\n\nNext, Sam's bank statements. Plain code checks every line, with no AI involved. It found six transfers, thirteen thousand five hundred pounds in total, to an account that is not on Sam's financial form.\n\nIt also found a missing month, and a page that does not add up. These are reasons to ask, not proof of anything wrong. The questions go into a draft questionnaire you can download and edit.\n\nThe court bundle has its own rules. The checks spot a settlement letter that the judge deciding the case must not see, and messages and bank statements that normally stay out.\n\nTake them out, and the pages renumber themselves, from one hundred and seventy pages to eighty eight. It still shows what is left to fix: a chronology that is too long, and a position statement to write.\n\nThe law library holds short summaries of the rules, each linked to the official page. Search by meaning, in everyday words. Ask who pays the lawyers, and NebulaDB finds the rule on costs.\n\nNow the assistant, running on Claude in Amazon Bedrock, in the London region. Ask what to do next, and by when. It picks its tools, runs the page's own checks, and searches the case file and the law library in NebulaDB.\n\nThe answer gives the next deadline, the seventeenth of March, and every sentence points to a numbered source. Any sentence that doesn't match a source is removed before you see it.\n\nTry a harder one. What do the bank statements show, and what should I ask? The dates and amounts come from code. The model only puts them into words, so it isn't left to do the sums.\n\nIt explains the unlisted account and the missing month, and suggests fair questions. Open how it worked this out to see each tool, each search, and how long it took.\n\nIt also knows when to stop. Ask how much will I get, and it declines, before any AI is asked. Nobody can promise what a judge will decide, so it points you to a lawyer instead.\n\nAnd safety comes before paperwork. If someone says they have been threatened, the case work stops, and the page shows who to call. That message is never written to the log.\n\nWhen you want a second opinion, lawyer review lists ways to find a solicitor or barrister, including free help, and the questions worth asking them.\n\nOne click downloads a review pack: the assets, the evidence, the deadlines, the open points, and a record of how AI was used. A lawyer can start from a tidy file, instead of a box of papers.\n\nThe case file, the law and the searches, all in NebulaDB. Checks done by code, and answers from Bedrock that show their sources. It's a prototype, and a family lawyer should check the rules before anyone relies on it. Try it yourself in the showcase.",
+  "recordedAt": "2027-01-01"
+}
