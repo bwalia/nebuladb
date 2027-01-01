@@ -426,7 +426,8 @@ server {
         proxy_send_timeout 600s;
     }
 
-    # Heavy retrieval: semantic search / SQL / vector / non-stream RAG.
+    # Heavy retrieval: semantic search / SQL / vector / non-stream RAG, and
+    # one-shot AI replies, which a reasoning model can take 30s or more over.
     # These can legitimately exceed the short admin-poll budget on a
     # multi-million-doc corpus; keep connect short for failover but allow
     # a longer read so nginx does not 504 a healthy slow query.
@@ -434,7 +435,7 @@ server {
     # All of these are reads even though they POST, so they use the read
     # pool (leader, then follower, then region-b) rather than the write
     # pool, which has no region-b.
-    location ~ ^/api/v1/(ai/search|query|query/explain|vector/search|rag/answer)$ {
+    location ~ ^/api/v1/(ai/search|ai/chat|query|query/explain|vector/search|rag/answer)$ {
         proxy_pass http://nebula_read_pool;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
