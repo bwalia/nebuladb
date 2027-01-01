@@ -2785,6 +2785,7 @@ dependencies = [
  "axum",
  "base64",
  "bytes",
+ "crc32fast",
  "futures",
  "jsonwebtoken",
  "reqwest",

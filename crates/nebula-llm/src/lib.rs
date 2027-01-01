@@ -9,11 +9,13 @@
 //!   our own model server, RustLLM.
 //! - [`AnthropicLlm`]: Anthropic Messages API SSE.
 //! - [`GeminiLlm`]: Gemini via OpenAI-compatible endpoint.
+//! - [`BedrockLlm`]: Amazon Bedrock Converse API, any chat model.
 //!
 //! Adapters advertise [`ModelCapabilities`] honestly — never claim
 //! vision/tools/structured output they do not implement.
 
 mod anthropic;
+mod bedrock;
 mod capabilities;
 mod gemini;
 mod mock;
@@ -27,6 +29,7 @@ use async_trait::async_trait;
 use futures::stream::{self, BoxStream, StreamExt};
 
 pub use anthropic::{AnthropicConfig, AnthropicLlm};
+pub use bedrock::{BedrockConfig, BedrockLlm};
 pub use capabilities::{
     GenerateOptions, ModelCapabilities, ModelInfo, ResponseFormat, TokenUsage, ToolSpec,
 };

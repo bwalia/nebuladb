@@ -5,8 +5,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use nebula_llm::{
-    AnthropicConfig, AnthropicLlm, GeminiConfig, GeminiLlm, LlmClient, MockLlm, ModelInfo,
-    OllamaConfig, OllamaLlm, OpenAiChatAuth, OpenAiChatConfig, OpenAiChatLlm,
+    AnthropicConfig, AnthropicLlm, BedrockConfig, BedrockLlm, GeminiConfig, GeminiLlm, LlmClient,
+    MockLlm, ModelInfo, OllamaConfig, OllamaLlm, OpenAiChatAuth, OpenAiChatConfig, OpenAiChatLlm,
 };
 use serde::{Deserialize, Serialize};
 use tracing::{info, warn};
@@ -140,6 +140,36 @@ impl AiGateway {
                     info!("ai gateway: registered openai provider");
                 }
                 Err(e) => warn!(error = %e, "ai gateway: openai init failed"),
+            }
+        }
+        let set = |var: &str| std::env::var(var).ok().filter(|s| !s.trim().is_empty());
+        // `AWS_BEARER_TOKEN_BEDROCK` is the name AWS's own tools read.
+        if let Some(key) = set("NEBULA_AI_BEDROCK_KEY").or_else(|| set("AWS_BEARER_TOKEN_BEDROCK"))
+        {
+            // London, and a model that is answered there without being routed
+            // to another region. An `eu.` or `global.` id changes that.
+            let region = set("NEBULA_AI_BEDROCK_REGION").unwrap_or_else(|| "eu-west-2".into());
+            let model = set("NEBULA_AI_BEDROCK_MODEL")
+                .unwrap_or_else(|| "anthropic.claude-opus-5-5".into());
+            let mut cfg = BedrockConfig::new(region, key, model);
+            if let Some(base) = set("NEBULA_AI_BEDROCK_BASE") {
+                cfg.base_url = base;
+            }
+            match BedrockLlm::new(cfg) {
+                Ok(llm) => {
+                    let info = llm.info();
+                    info!(model = %info.display_name, "ai gateway: registered bedrock provider");
+                    providers.insert(
+                        "bedrock".into(),
+                        ProviderEntry {
+                            name: "bedrock".into(),
+                            client: Arc::new(llm),
+                            info,
+                            fallback: Some(default_name.clone()),
+                        },
+                    );
+                }
+                Err(e) => warn!(error = %e, "ai gateway: bedrock init failed"),
             }
         }
         if let Ok(base) = std::env::var("NEBULA_AI_OLLAMA_URL") {

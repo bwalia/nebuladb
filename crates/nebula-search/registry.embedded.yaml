@@ -105,5 +105,5 @@ products:
     capabilities:
       - id: bedrock.invoke
         name: Bedrock model invoke
-        status: unsupported
-        notes: Planned; use OpenAI-compat gateways today.
+        status: partial
+        notes: Chat models over the Converse API with a Bedrock API key (NEBULA_AI_BEDROCK_KEY). No IAM role (SigV4) sign-in or embeddings yet.
