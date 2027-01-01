@@ -4,6 +4,7 @@
   "proxy_pass": null,
   "profile_id": "prod",
   "pop_ids": [
+    "lon1",
     "pop0"
   ],
   "dns_record_type": "CNAME",
