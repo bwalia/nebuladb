@@ -105,7 +105,12 @@ impl CdcConsumer for FileLogConsumer {
         // bug; the take/replace pattern is the standard workaround.
         let mut h = self.handle.lock().take();
         let res = match h.as_mut() {
-            Some(f) => f.write_all(&line).await.map_err(ConsumerError::from),
+            // tokio's File reports a write as done before it reaches the
+            // file; flush waits for it and returns any write error.
+            Some(f) => match f.write_all(&line).await {
+                Ok(()) => f.flush().await.map_err(ConsumerError::from),
+                Err(e) => Err(e.into()),
+            },
             None => Err(ConsumerError::Io(std::io::Error::other(
                 "file handle vanished",
             ))),
@@ -195,6 +200,13 @@ mod tests {
                 metadata_json: "null".into(),
             },
         })
+    }
+
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn file_consumer_reports_a_full_disk() {
+        let c = FileLogConsumer::new("test", "/dev/full");
+        assert!(c.apply(&sample_event()).await.is_err());
     }
 
     #[tokio::test]
