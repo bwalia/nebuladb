@@ -77,6 +77,20 @@ The partial-data phase is the known follower-replication defect (first seen
 nothing marks those responses as partial. Until it's fixed, **treat the rollout as
 finished only when the doc count is back to full**, not when the workflow goes green.
 
+### What stays up while the leader restarts
+
+| | During the leader's recovery |
+|---|---|
+| Reads and searches | Up: they fail over to the follower, then region-b |
+| `https://api.nebuladb.net/healthz` | Up: it follows the reads, so 200 means "the API answers reads", not "the leader is up" |
+| Writes | **503** until the leader has loaded its data. Only promoting the follower would avoid this (design 0015, phase 4) |
+
+`NebulaWritesUnavailable` fires after 2 minutes of this, so expect it during a
+deploy. `NebulaPublicDown` and `NebulaPublicBlips` should stay quiet. When one
+fires, compare `probe_http_duration_seconds` by `phase` for the
+`nebuladb-public` and `nebuladb-leader` jobs to see whether the network or the
+database was at fault.
+
 ### Probe while you deploy
 
 ```bash
