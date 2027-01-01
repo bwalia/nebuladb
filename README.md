@@ -130,9 +130,9 @@ with roles `user` or `assistant` only; `system` at most 4k chars. Exceeding any 
 
 ## Real-world apps
 
-[`real-world-apps/`](real-world-apps/) holds small, complete apps that each run on their own with
-`docker compose up -d`. The first is [Policy RAG chat](real-world-apps/policy-rag-chat/): answers
-from your own documents, with the sources on screen.
+[`real-world-apps/`](real-world-apps/) holds small, complete apps. [Policy RAG chat](real-world-apps/policy-rag-chat/)
+answers from your own documents, with the sources on screen. [Family Law AI](real-world-apps/family-law-ai/)
+is a case management dashboard for divorce money cases, with an assistant on Amazon Bedrock.
 
 ## Knowledge Ops showcase app
 

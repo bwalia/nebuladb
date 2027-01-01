@@ -12,6 +12,7 @@ name: Register edge vhost (Cloudflare + wslproxy)
 #   sourcesupplies -> sourcesupplies.nebuladb.net (customer demo site, prod pods)
 #   px      -> px.nebuladb.net (public engagement pixel, prod showcase pods)
 #   policydemo -> policy-demo.nebuladb.net (real-world-apps/policy-rag-chat/k8s)
+#   familylawai -> demo.familylawai.app (real-world-apps/family-law-ai; its own Cloudflare zone)
 #   website -> nebuladb.net + www.nebuladb.net (GitHub Pages site, see pages.yml)
 #   api     -> api.nebuladb.net (public REST, bearer keys; see apiIngress in the chart)
 #
@@ -63,7 +64,7 @@ on:
         required: true
         default: int
         type: choice
-        options: [int, test, acc, prod, sourcesupplies, px, policydemo, website, api]
+        options: [int, test, acc, prod, sourcesupplies, px, policydemo, familylawai, website, api]
       DEPLOY_BRANCH:
         description: "Unused — accepted for Ring Promoter dispatch parity"
         required: false
@@ -105,12 +106,12 @@ jobs:
           set -euo pipefail
           # A scheduled run carries no inputs: re-assert every ring.
           if [ -z "${RING:-}" ]; then
-            echo "rings=int test acc prod sourcesupplies px policydemo website api" >>"$GITHUB_OUTPUT"
+            echo "rings=int test acc prod sourcesupplies px policydemo familylawai website api" >>"$GITHUB_OUTPUT"
             echo "Scheduled drift run — asserting all rings."
             exit 0
           fi
           case "$RING" in
-            int|test|acc|prod|sourcesupplies|px|policydemo|website|api) echo "rings=$RING" >>"$GITHUB_OUTPUT" ;;
+            int|test|acc|prod|sourcesupplies|px|policydemo|familylawai|website|api) echo "rings=$RING" >>"$GITHUB_OUTPUT" ;;
             *) echo "::error::unknown ring '$RING'"; exit 1 ;;
           esac
 
@@ -139,20 +140,20 @@ jobs:
           WSL_EMAIL: ${{ secrets.WSLPROXY_ADMIN_EMAIL }}
           WSL_PASS: ${{ secrets.WSLPROXY_ADMIN_PASSWORD }}
           FILES: ${{ steps.files.outputs.files }}
-          ZONE: nebuladb.net
           # edge.pop0.uk is the lon1<->lon2 failover switch; see diy-tax-return-infra docs/runbooks/edge-failover.md
           CNAME_TARGET: edge.pop0.uk
         run: |
           set -euo pipefail
           for f in $FILES; do
             HOST=$(jq -r '.server_name' "$f")
+            case "$HOST" in *.familylawai.app) ZONE=familylawai.app ;; *) ZONE=nebuladb.net ;; esac
 
             if [ -n "${CF_API_TOKEN:-}" ]; then
               api="https://api.cloudflare.com/client/v4"
               auth=(-H "Authorization: Bearer ${CF_API_TOKEN}" -H "Content-Type: application/json")
               zone_id=$(curl -fsS "${auth[@]}" "$api/zones?name=${ZONE}" | jq -r '.result[0].id // empty')
               if [ -z "$zone_id" ]; then
-                echo "::notice::zone ${ZONE} not visible to this token — leaving ${HOST} DNS as-is."
+                echo "::notice::zone ${ZONE} not visible to this token — leaving ${HOST} DNS as-is. Give the token access to the zone, or add the CNAME ${HOST} -> ${CNAME_TARGET} (DNS only) by hand."
                 continue
               fi
               rec_id=$(curl -fsS "${auth[@]}" \

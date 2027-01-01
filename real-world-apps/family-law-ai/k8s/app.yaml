@@ -1,0 +1,115 @@
+# One pod: the page, the login and the assistant. Cases are kept in the
+# existing NebulaDB (namespace int), so nothing here needs a disk.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: family-law-ai
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: family-law-ai
+  labels: {app: family-law-ai}
+spec:
+  # One copy only: it keeps the list of workspaces and the question limits in memory.
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: family-law-ai}
+  template:
+    metadata:
+      labels: {app: family-law-ai}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  # Keep it off the node that serves production NebulaDB.
+                  - {key: kubernetes.io/hostname, operator: NotIn, values: [debworker00]}
+                  - {key: kubernetes.io/arch, operator: In, values: [amd64]}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: app
+          image: bwalia/family-law-ai
+          env:
+            - {name: NEBULA_URL, value: "http://nebuladb.int.svc.cluster.local:8080"}
+            - {name: BUCKET_PREFIX, value: familylaw_app}
+            - {name: BEDROCK_REGION, value: eu-west-2}
+            - {name: PLAN_MODEL, value: anthropic.claude-haiku-5-5}
+            - {name: ANSWER_MODEL, value: anthropic.claude-opus-5-5}
+            # For all visitors together, to cap what Bedrock can cost.
+            - {name: QUESTIONS_PER_DAY, value: "200"}
+            - {name: QUESTIONS_PER_HOUR, value: "30"}
+          envFrom:
+            # Made by hand, never in git: see README.md.
+            - secretRef: {name: family-law-ai}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /livez, port: http}
+            periodSeconds: 5
+          startupProbe:
+            httpGet: {path: /livez, port: http}
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: {path: /livez, port: http}
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 20m, memory: 96Mi}
+            limits: {cpu: "1", memory: 384Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: family-law-ai
+spec:
+  selector: {app: family-law-ai}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+# The edge terminates TLS (deploy/edge/wslproxy-server-familylawai.json).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: family-law-ai
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: demo.familylawai.app
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: family-law-ai, port: {name: http}}
+---
+# Visitors reach the page. The pod reaches NebulaDB, Bedrock and DNS, and nothing else on the network.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: family-law-ai
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{port: 8080}]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}}]
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: int}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: nebuladb, app.kubernetes.io/component: server}}
+      ports: [{port: 8080}]
+    - to: [{ipBlock: {cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]}}]
+      ports: [{port: 443}]

@@ -1,0 +1,4 @@
+namespace: family-law-ai
+resources: [app.yaml]
+images:
+  - {name: bwalia/family-law-ai, newTag: 0.1.0}

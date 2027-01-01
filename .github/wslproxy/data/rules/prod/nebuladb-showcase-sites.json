@@ -38,7 +38,8 @@
     "host:showcase.nebuladb.net",
     "host:sourcesupplies.nebuladb.net",
     "host:px.nebuladb.net",
-    "host:policy-demo.nebuladb.net"
+    "host:policy-demo.nebuladb.net",
+    "host:demo.familylawai.app"
   ],
-  "_comment": "Showcase + customer demo sites + the public engagement pixel (px.nebuladb.net). Edge basic_auth is OFF: sign-in is handled by the app (one login page), the policy demo asks for its own password, and the pixel host has none. Kept as its own rule so per-site edge settings can be added later."
+  "_comment": "Showcase + customer demo sites + the public engagement pixel (px.nebuladb.net). Edge basic_auth is OFF: sign-in is handled by the app (one login page), the policy demo and demo.familylawai.app ask for their own password, and the pixel host has none. Kept as its own rule so per-site edge settings can be added later."
 }
